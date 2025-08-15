@@ -329,7 +329,7 @@ class ConnectionMonitor {
 
         window.addEventListener('offline', () => {
             console.log('Network connection lost');
-            this.setConnectionStatus(false);
+            this.setConnectionStatus(false, false);
         });
     }
 
@@ -349,12 +349,12 @@ class ConnectionMonitor {
     async checkConnection() {
         try {
             const result = await this.apiClient.checkHealth();
-            this.setConnectionStatus(true);
+            this.setConnectionStatus(true, false);
             this.lastCheck = new Date();
             return true;
         } catch (error) {
             console.warn('Connection check failed:', error.message);
-            this.setConnectionStatus(false);
+            this.setConnectionStatus(false, false);
             return false;
         }
     }
@@ -362,11 +362,14 @@ class ConnectionMonitor {
     /**
      * Set connection status and notify listeners
      * @param {boolean} isOnline - Connection status
+     * @param {boolean} isManualUpdate - Whether this is a manual update
      */
-    setConnectionStatus(isOnline) {
+    setConnectionStatus(isOnline, isManualUpdate = true) {
+        const wasOffline = !this.isOnline;
+        
         if (this.isOnline !== isOnline) {
             this.isOnline = isOnline;
-            this.notifyListeners(isOnline);
+            this.notifyListeners(isOnline, wasOffline && isOnline, isManualUpdate);
         }
     }
 
@@ -389,11 +392,13 @@ class ConnectionMonitor {
     /**
      * Notify all listeners of connection status change
      * @param {boolean} isOnline - Connection status
+     * @param {boolean} isRecovery - Whether this is a recovery from offline
+     * @param {boolean} isManualUpdate - Whether this is a manual update
      */
-    notifyListeners(isOnline) {
+    notifyListeners(isOnline, isRecovery = false, isManualUpdate = false) {
         this.listeners.forEach(callback => {
             try {
-                callback(isOnline);
+                callback(isOnline, isRecovery, isManualUpdate);
             } catch (error) {
                 console.error('Connection listener error:', error);
             }
@@ -518,11 +523,27 @@ class ImageAnalyzer {
 
     setupConnectionMonitoring() {
         // Add connection status listener
-        this.connectionMonitor.addListener((isOnline) => {
+        this.connectionMonitor.addListener((isOnline, isRecovery = false, isManualUpdate = false) => {
+            // Don't show automatic status updates if user recently performed manual test
+            const now = Date.now();
+            const timeSinceLastManualTest = now - (this.lastManualTestTime || 0);
+            
+            // If manual test was performed within last 15 seconds and this is not a manual update, don't override
+            if (timeSinceLastManualTest < 15000 && !isManualUpdate) {
+                console.log('Skipping automatic status update due to recent manual test');
+                return;
+            }
+            
             if (isOnline) {
-                this.showStatus('✅ 服務器連接正常', 'success');
+                if (isRecovery) {
+                    this.showStatus('✅ 服務器連接已恢復', 'success');
+                } else if (!isManualUpdate) {
+                    this.showStatus('✅ 服務器連接正常', 'success');
+                }
             } else {
-                this.showStatus('❌ 服務器連接中斷，請檢查網路連接', 'error');
+                if (!isManualUpdate) {
+                    this.showStatus('❌ 服務器連接中斷，請檢查網路連接', 'error');
+                }
             }
         });
 
@@ -938,6 +959,14 @@ class ImageAnalyzer {
 
             const fileSize = (imageFile.size / 1024 / 1024).toFixed(2);
             this.showResult(`✅ 已貼上剪貼簿圖片 (${fileSize} MB) - ${clipboardInfo.timestamp}`, 'success');
+            
+            // Scroll to controls section for clipboard paste as well
+            setTimeout(() => {
+                const controlsSection = document.querySelector('.controls-section');
+                if (controlsSection) {
+                    controlsSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }, 500);
 
         } catch (error) {
             this.showResult(`❌ 處理剪貼簿圖片失敗: ${error.message}`, 'error');
@@ -1065,6 +1094,14 @@ class ImageAnalyzer {
         const fileName = source || file.name;
         const fileSize = (file.size / 1024 / 1024).toFixed(2);
         this.showResult(`✅ 已選擇文件: ${fileName} (${fileSize} MB)`, 'success');
+        
+        // Scroll to controls section to guide user to next action
+        setTimeout(() => {
+            const controlsSection = document.querySelector('.controls-section');
+            if (controlsSection) {
+                controlsSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }, 500);
     }
 
     validateFile(file) {
@@ -1224,8 +1261,17 @@ class ImageAnalyzer {
     }
 
     enableButtons() {
-        document.getElementById('analyzeBtn').disabled = false;
-        document.getElementById('testProcessingBtn').disabled = false;
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const testProcessingBtn = document.getElementById('testProcessingBtn');
+        
+        analyzeBtn.disabled = false;
+        testProcessingBtn.disabled = false;
+        
+        // Add pulse animation to analyze button to draw attention
+        analyzeBtn.classList.add('btn-pulse');
+        setTimeout(() => {
+            analyzeBtn.classList.remove('btn-pulse');
+        }, 3000);
     }
 
     disableButtons() {
@@ -1268,8 +1314,11 @@ class ImageAnalyzer {
 
         resultsSection.style.display = 'block';
         
-        // Auto-scroll to results
-        resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // Only auto-scroll to results if this is an analysis result, not for file selection
+        if (type === 'success' && data && data.csvOutput) {
+            // Auto-scroll to results for analysis completion
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
     }
 
     displayFormattedCSVResult(data) {
@@ -1296,14 +1345,16 @@ class ImageAnalyzer {
                 
                 <div class="csv-display">
                     <div class="csv-header">
-                        <h4>📊 CSV 資料</h4>
+                        <h4>📊 CSV 資料 (可直接複製使用)</h4>
                         <span class="csv-info">${csvLines.length} 行資料</span>
                     </div>
-                    ${csvTable}
-                    <div class="csv-raw">
+                    <div class="csv-raw-primary">
+                        <pre class="csv-raw-content">${data.csvOutput}</pre>
+                    </div>
+                    <div class="csv-visual">
                         <details>
-                            <summary>查看原始 CSV 資料</summary>
-                            <pre class="csv-raw-content">${data.csvOutput}</pre>
+                            <summary>查看視覺化表格</summary>
+                            ${csvTable}
                         </details>
                     </div>
                 </div>
@@ -1462,6 +1513,9 @@ class ImageAnalyzer {
 
     async testConnection() {
         this.showStatus('檢查 LM Studio 連接中...', 'loading');
+        
+        // Record manual test time
+        this.lastManualTestTime = Date.now();
 
         try {
             const result = await this.apiClient.testConnection();
@@ -1475,14 +1529,29 @@ class ImageAnalyzer {
                     }
                 }
                 this.showStatus(message, 'success');
+                
+                // Update connection monitor status to sync with manual test
+                if (this.connectionMonitor) {
+                    this.connectionMonitor.setConnectionStatus(true);
+                }
             } else {
                 this.showStatus(`❌ LM Studio 連接失敗: ${result.error.message}`, 'error');
+                
+                // Update connection monitor status
+                if (this.connectionMonitor) {
+                    this.connectionMonitor.setConnectionStatus(false);
+                }
             }
         } catch (error) {
             if (error instanceof APIError) {
                 this.showStatus(`❌ 連接錯誤: ${error.message}`, 'error');
             } else {
                 this.showStatus(`❌ 未知錯誤: ${error.message}`, 'error');
+            }
+            
+            // Update connection monitor status
+            if (this.connectionMonitor) {
+                this.connectionMonitor.setConnectionStatus(false);
             }
         }
     }
@@ -1898,6 +1967,12 @@ let app;
 
 function testConnection() {
     app.testConnection();
+}
+
+function refreshConnectionStatus() {
+    if (app.connectionMonitor) {
+        app.connectionMonitor.checkConnection();
+    }
 }
 
 function testImageProcessing() {

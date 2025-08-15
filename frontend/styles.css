@@ -144,6 +144,26 @@ section {
     animation: spin 1s linear infinite;
 }
 
+.status-refresh-btn {
+    background: none;
+    border: none;
+    color: #a0aec0;
+    cursor: pointer;
+    padding: 5px;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    font-size: 0.9rem;
+}
+
+.status-refresh-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #e2e8f0;
+}
+
+.status-refresh-btn:active {
+    transform: scale(0.95);
+}
+
 @keyframes spin {
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
@@ -394,12 +414,30 @@ kbd {
 }
 
 .btn-primary {
-    background: linear-gradient(135deg, #007bff, #0056b3);
+    background: linear-gradient(135deg, #48bb78, #38a169);
     color: white;
+    box-shadow: 0 4px 12px rgba(72, 187, 120, 0.3);
+    font-weight: 600;
 }
 
 .btn-primary:hover:not(:disabled) {
-    background: linear-gradient(135deg, #0056b3, #004085);
+    background: linear-gradient(135deg, #38a169, #2f855a);
+    box-shadow: 0 6px 16px rgba(72, 187, 120, 0.4);
+    transform: translateY(-3px);
+}
+
+.btn-pulse {
+    animation: pulse-glow 2s infinite;
+}
+
+@keyframes pulse-glow {
+    0%, 100% {
+        box-shadow: 0 4px 12px rgba(72, 187, 120, 0.3);
+    }
+    50% {
+        box-shadow: 0 4px 20px rgba(72, 187, 120, 0.6), 0 0 30px rgba(72, 187, 120, 0.3);
+        transform: scale(1.02);
+    }
 }
 
 .btn-secondary {
@@ -733,33 +771,48 @@ kbd {
     color: white;
 }
 
-.csv-raw {
+.csv-raw-primary {
+    padding: 20px;
+    background: #1a202c;
+    border: 2px solid #63b3ed;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+.csv-raw-content {
+    margin: 0;
+    padding: 20px;
+    background: #0d1117;
+    border-radius: 8px;
+    border: 1px solid rgba(99, 179, 237, 0.3);
+    font-family: 'Courier New', monospace;
+    font-size: 1rem;
+    color: #f0f6fc;
+    white-space: pre-wrap;
+    overflow-x: auto;
+    line-height: 1.6;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.csv-visual {
     padding: 15px 20px;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
     background: #2d3748;
 }
 
-.csv-raw details {
+.csv-visual details {
     cursor: pointer;
 }
 
-.csv-raw summary {
-    color: #63b3ed;
+.csv-visual summary {
+    color: #a0aec0;
     font-weight: 500;
     padding: 5px 0;
+    font-size: 0.9rem;
 }
 
-.csv-raw-content {
-    margin: 10px 0 0 0;
-    padding: 15px;
-    background: #1a202c;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    font-family: 'Courier New', monospace;
-    font-size: 0.9rem;
-    color: #e2e8f0;
-    white-space: pre-wrap;
-    overflow-x: auto;
+.csv-visual summary:hover {
+    color: #cbd5e0;
 }
 
 .result-metadata {

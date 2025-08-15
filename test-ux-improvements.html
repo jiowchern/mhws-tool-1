@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UX 改進測試</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #1a202c;
+            color: #e2e8f0;
+        }
+        .test-section {
+            background: #2d3748;
+            padding: 25px;
+            margin: 20px 0;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .test-title {
+            color: #63b3ed;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+        .improvement-item {
+            margin: 15px 0;
+            padding: 15px;
+            background: #4a5568;
+            border-radius: 8px;
+            border-left: 4px solid #48bb78;
+        }
+        .before-after {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 15px 0;
+        }
+        .before, .after {
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .before {
+            background: rgba(245, 101, 101, 0.1);
+            border-color: rgba(245, 101, 101, 0.3);
+        }
+        .after {
+            background: rgba(72, 187, 120, 0.1);
+            border-color: rgba(72, 187, 120, 0.3);
+        }
+        .highlight {
+            background: rgba(99, 179, 237, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #63b3ed;
+            margin: 15px 0;
+        }
+        .test-step {
+            margin: 10px 0;
+            padding: 10px 15px;
+            background: #1a202c;
+            border-radius: 6px;
+            border-left: 3px solid #63b3ed;
+        }
+        .feature-demo {
+            background: #1a202c;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <h1>🎨 UX 改進測試清單</h1>
+    
+    <div class="highlight">
+        <strong>🎯 改進目標：</strong> 提升用戶體驗，讓操作流程更直觀，重要資訊更突出。
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">🧭 導覽流程改進</h2>
+        
+        <div class="improvement-item">
+            <h3>問題 1: 圖片上傳後導覽位置不直觀</h3>
+            <div class="before-after">
+                <div class="before">
+                    <h4>❌ 修改前</h4>
+                    <p>圖片上傳後自動滾動到「分析結果」區域</p>
+                    <p>用戶需要往上找「分析護石」按鈕</p>
+                    <p>操作流程不連貫</p>
+                </div>
+                <div class="after">
+                    <h4>✅ 修改後</h4>
+                    <p>圖片上傳後滾動到「控制區域」</p>
+                    <p>「分析護石」按鈕直接在視野中</p>
+                    <p>按鈕有脈衝動畫吸引注意</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="feature-demo">
+            <h4>測試步驟：</h4>
+            <div class="test-step">1. 上傳圖片或使用 Ctrl+V 貼上</div>
+            <div class="test-step">2. 觀察頁面是否自動滾動到控制區域</div>
+            <div class="test-step">3. 檢查「分析護石」按鈕是否有脈衝動畫</div>
+            <div class="test-step">4. 確認按鈕顏色變為綠色且更突出</div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">📊 CSV 資料顯示改進</h2>
+        
+        <div class="improvement-item">
+            <h3>問題 2: 重要的 CSV 資料被摺疊隱藏</h3>
+            <div class="before-after">
+                <div class="before">
+                    <h4>❌ 修改前</h4>
+                    <p>CSV 資料在摺疊的 details 元素中</p>
+                    <p>需要點擊「查看原始 CSV 資料」</p>
+                    <p>不能第一時間看到重要資料</p>
+                </div>
+                <div class="after">
+                    <h4>✅ 修改後</h4>
+                    <p>CSV 資料直接顯示在顯眼位置</p>
+                    <p>使用藍色邊框突出顯示</p>
+                    <p>視覺化表格變為可選查看</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="feature-demo">
+            <h4>測試步驟：</h4>
+            <div class="test-step">1. 完成護石分析</div>
+            <div class="test-step">2. 檢查 CSV 資料是否直接可見</div>
+            <div class="test-step">3. 確認 CSV 區域有藍色邊框突出顯示</div>
+            <div class="test-step">4. 檢查視覺化表格是否變為摺疊狀態</div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">🎨 視覺改進</h2>
+        
+        <div class="improvement-item">
+            <h3>按鈕樣式優化</h3>
+            <ul>
+                <li>「分析護石」按鈕改為綠色主題</li>
+                <li>添加陰影和懸停效果</li>
+                <li>文件選擇後有脈衝動畫</li>
+                <li>更好的視覺層次</li>
+            </ul>
+        </div>
+
+        <div class="improvement-item">
+            <h3>CSV 資料區域優化</h3>
+            <ul>
+                <li>使用深色背景突出顯示</li>
+                <li>藍色邊框表示重要性</li>
+                <li>更大的字體和行距</li>
+                <li>標題加上使用提示</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">🧪 完整測試流程</h2>
+        
+        <div class="feature-demo">
+            <h4>測試場景 1: 文件上傳流程</h4>
+            <div class="test-step">1. 拖放圖片到上傳區域</div>
+            <div class="test-step">2. 確認頁面滾動到控制區域</div>
+            <div class="test-step">3. 觀察「分析護石」按鈕的脈衝動畫</div>
+            <div class="test-step">4. 點擊分析按鈕進行分析</div>
+            <div class="test-step">5. 確認結果頁面 CSV 資料直接可見</div>
+        </div>
+
+        <div class="feature-demo">
+            <h4>測試場景 2: 剪貼簿貼上流程</h4>
+            <div class="test-step">1. 使用 Win+Shift+S 截圖</div>
+            <div class="test-step">2. 按 Ctrl+V 貼上圖片</div>
+            <div class="test-step">3. 確認頁面滾動到控制區域</div>
+            <div class="test-step">4. 觀察按鈕動畫和樣式</div>
+            <div class="test-step">5. 完成分析並檢查結果顯示</div>
+        </div>
+
+        <div class="feature-demo">
+            <h4>測試場景 3: 多次使用流程</h4>
+            <div class="test-step">1. 完成一次分析後點擊「清除結果」</div>
+            <div class="test-step">2. 上傳新圖片</div>
+            <div class="test-step">3. 確認導覽和動畫仍然正常</div>
+            <div class="test-step">4. 檢查歷史記錄功能</div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">✅ 預期改進效果</h2>
+        
+        <div class="improvement-item">
+            <h3>用戶體驗提升</h3>
+            <ul>
+                <li>✅ 操作流程更直觀，減少用戶困惑</li>
+                <li>✅ 重要資訊第一時間可見</li>
+                <li>✅ 視覺引導更明確</li>
+                <li>✅ 減少不必要的滾動和尋找</li>
+            </ul>
+        </div>
+
+        <div class="improvement-item">
+            <h3>視覺效果提升</h3>
+            <ul>
+                <li>✅ 按鈕更突出，操作更明確</li>
+                <li>✅ CSV 資料更容易閱讀和複製</li>
+                <li>✅ 動畫引導用戶注意力</li>
+                <li>✅ 整體視覺層次更清晰</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="highlight">
+        <strong>💡 測試重點：</strong><br>
+        • 圖片上傳後是否滾動到控制區域<br>
+        • 分析護石按鈕是否有脈衝動畫<br>
+        • CSV 資料是否直接可見且突出顯示<br>
+        • 整體操作流程是否更流暢直觀
+    </div>
+</body>
+</html>

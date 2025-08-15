@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>連接狀態修復測試</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #1a202c;
+            color: #e2e8f0;
+        }
+        .test-section {
+            background: #2d3748;
+            padding: 25px;
+            margin: 20px 0;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .test-title {
+            color: #63b3ed;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+        .test-step {
+            margin: 15px 0;
+            padding: 15px;
+            background: #4a5568;
+            border-radius: 8px;
+            border-left: 4px solid #63b3ed;
+        }
+        .step-number {
+            font-weight: 600;
+            color: #63b3ed;
+            margin-bottom: 8px;
+        }
+        .expected-result {
+            background: rgba(72, 187, 120, 0.1);
+            border: 1px solid rgba(72, 187, 120, 0.3);
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            color: #c6f6d5;
+        }
+        .highlight {
+            background: rgba(99, 179, 237, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #63b3ed;
+            margin: 15px 0;
+        }
+        .fix-details {
+            background: #1a202c;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 連接狀態修復測試</h1>
+    
+    <div class="highlight">
+        <strong>🐛 問題描述：</strong> 當 LM Studio 關閉後重新啟動，連接狀態提示一直顯示「服務器連接中斷」，即使功能已經恢復正常。
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">🛠️ 修復內容</h2>
+        <div class="fix-details">
+            <h3>1. 手動測試與自動監控同步</h3>
+            <ul>
+                <li>手動測試連接時更新監控狀態</li>
+                <li>記錄手動測試時間，避免自動監控覆蓋</li>
+                <li>15秒內的自動狀態更新會被忽略</li>
+            </ul>
+            
+            <h3>2. 連接恢復檢測</h3>
+            <ul>
+                <li>區分連接恢復和正常檢查</li>
+                <li>恢復時顯示「連接已恢復」訊息</li>
+                <li>避免重複顯示相同狀態</li>
+            </ul>
+            
+            <h3>3. 手動刷新功能</h3>
+            <ul>
+                <li>狀態卡片添加刷新按鈕</li>
+                <li>用戶可手動觸發狀態檢查</li>
+                <li>立即更新連接狀態</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">🧪 測試步驟</h2>
+        
+        <div class="test-step">
+            <div class="step-number">步驟 1: 正常啟動測試</div>
+            <p>1. 確保 LM Studio 正在運行</p>
+            <p>2. 啟動應用：<code>node start-server.js</code></p>
+            <p>3. 開啟瀏覽器訪問 <code>http://localhost:3000</code></p>
+            <div class="expected-result">
+                <strong>預期結果：</strong> 狀態顯示「✅ LM Studio 連接成功」
+            </div>
+        </div>
+        
+        <div class="test-step">
+            <div class="step-number">步驟 2: 連接中斷測試</div>
+            <p>1. 關閉 LM Studio</p>
+            <p>2. 等待 30-60 秒讓自動監控檢測到中斷</p>
+            <div class="expected-result">
+                <strong>預期結果：</strong> 狀態顯示「❌ 服務器連接中斷，請檢查網路連接」
+            </div>
+        </div>
+        
+        <div class="test-step">
+            <div class="step-number">步驟 3: 連接恢復測試（自動）</div>
+            <p>1. 重新啟動 LM Studio</p>
+            <p>2. 等待自動監控檢測到恢復（約30秒）</p>
+            <div class="expected-result">
+                <strong>預期結果：</strong> 狀態顯示「✅ 服務器連接已恢復」
+            </div>
+        </div>
+        
+        <div class="test-step">
+            <div class="step-number">步驟 4: 手動測試連接</div>
+            <p>1. 在連接中斷狀態下，重新啟動 LM Studio</p>
+            <p>2. 點擊「測試連接」按鈕</p>
+            <p>3. 觀察狀態是否正確更新</p>
+            <div class="expected-result">
+                <strong>預期結果：</strong> 狀態立即更新為「✅ LM Studio 連接成功」，且不會被自動監控覆蓋
+            </div>
+        </div>
+        
+        <div class="test-step">
+            <div class="step-number">步驟 5: 手動刷新測試</div>
+            <p>1. 在任何狀態下，點擊狀態卡片右側的刷新按鈕 🔄</p>
+            <p>2. 觀察狀態是否立即更新</p>
+            <div class="expected-result">
+                <strong>預期結果：</strong> 狀態立即反映當前實際連接狀態
+            </div>
+        </div>
+        
+        <div class="test-step">
+            <div class="step-number">步驟 6: 功能驗證測試</div>
+            <p>1. 在狀態顯示正常後，上傳護石圖片</p>
+            <p>2. 點擊「分析護石」進行完整測試</p>
+            <div class="expected-result">
+                <strong>預期結果：</strong> 分析功能正常工作，狀態提示準確
+            </div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">🔍 問題排查</h2>
+        <div class="fix-details">
+            <h3>如果狀態仍然不正確：</h3>
+            <ol>
+                <li><strong>檢查瀏覽器控制台</strong> - 查看是否有 JavaScript 錯誤</li>
+                <li><strong>硬重新整理</strong> - 按 Ctrl+Shift+R 清除快取</li>
+                <li><strong>檢查 LM Studio</strong> - 確認 LM Studio 在 http://localhost:1234 運行</li>
+                <li><strong>手動刷新</strong> - 點擊狀態卡片的刷新按鈕</li>
+                <li><strong>重新啟動應用</strong> - 重新啟動 Node.js 服務器</li>
+            </ol>
+            
+            <h3>除錯資訊：</h3>
+            <ul>
+                <li>開啟瀏覽器開發者工具查看網路請求</li>
+                <li>檢查 /api/health 和 /api/test-connection 端點</li>
+                <li>查看控制台日誌中的連接監控訊息</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="highlight">
+        <strong>💡 修復重點：</strong><br>
+        • 手動測試會立即更新監控狀態<br>
+        • 15秒內自動監控不會覆蓋手動測試結果<br>
+        • 添加了手動刷新按鈕供用戶使用<br>
+        • 區分連接恢復和正常狀態檢查<br>
+        • 改善了狀態同步機制
+    </div>
+</body>
+</html>
