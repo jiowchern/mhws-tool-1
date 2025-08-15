@@ -131,8 +131,7 @@ yarn.lock
 config/local.json
 config/production.json
 
-# Test files and temporary files
-test-*.js
+# Temporary files
 temp-*.js
 *.tmp
 
