@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>魔物獵人荒野護石分析器測試</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: border-color 0.3s;
+        }
+
+        .upload-area:hover {
+            border-color: #007bff;
+        }
+
+        .upload-area.dragover {
+            border-color: #007bff;
+            background-color: #f8f9fa;
+        }
+
+        input[type="file"] {
+            margin: 10px 0;
+        }
+
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+
+        .loading {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+
+        .preview {
+            max-width: 100%;
+            max-height: 400px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        kbd {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 3px;
+            padding: 2px 6px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+
+        .paste-hint {
+            color: #6c757d;
+            font-style: italic;
+            margin-top: 10px;
+        }
+
+        .status {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🐉 魔物獵人荒野護石分析器測試</h1>
+
+        <div class="status" id="connectionStatus">檢查 LM Studio 連接中...</div>
+
+        <div class="upload-area" id="uploadArea">
+            <p>📸 拖放護石截圖到這裡，或點擊選擇文件</p>
+            <p>💡 或者按 <kbd>Ctrl+V</kbd> 貼上剪貼簿中的截圖</p>
+            <input type="file" id="fileInput" accept="image/*">
+            <p>支援格式：JPEG, PNG, GIF, WebP</p>
+        </div>
+
+        <div>
+            <button onclick="testConnection()">測試 LM Studio 連接</button>
+            <button onclick="testImageProcessing()" id="testProcessingBtn" disabled>測試圖片處理</button>
+            <button onclick="analyzeImage()" id="analyzeBtn" disabled>分析護石</button>
+            <button onclick="clearResult()">清除結果</button>
+        </div>
+
+        <div id="imagePreview"></div>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+        const API_BASE = 'http://localhost:3000/api';
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function () {
+            testConnection();
+            setupDragAndDrop();
+            setupClipboardPaste();
+        });
+
+        // 設置拖放功能
+        function setupDragAndDrop() {
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFileSelect(files[0]);
+                }
+            });
+
+            uploadArea.addEventListener('click', () => {
+                fileInput.click();
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleFileSelect(e.target.files[0]);
+                }
+            });
+        }
+
+        // 設置剪貼簿貼上功能
+        function setupClipboardPaste() {
+            document.addEventListener('paste', async (e) => {
+                e.preventDefault();
+
+                const items = e.clipboardData.items;
+                let imageFile = null;
+
+                // 尋找圖片項目
+                for (let i = 0; i < items.length; i++) {
+                    if (items[i].type.indexOf('image') !== -1) {
+                        imageFile = items[i].getAsFile();
+                        break;
+                    }
+                }
+
+                if (imageFile) {
+                    showResult('正在處理剪貼簿圖片...', 'loading');
+                    handleFileSelect(imageFile, '剪貼簿圖片');
+                } else {
+                    showResult('剪貼簿中沒有找到圖片，請先用 Win+Shift+S 截圖', 'error');
+                }
+            });
+
+            // 添加視覺提示
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey && e.key === 'v') {
+                    const uploadArea = document.getElementById('uploadArea');
+                    uploadArea.style.borderColor = '#007bff';
+                    uploadArea.style.backgroundColor = '#f8f9fa';
+
+                    setTimeout(() => {
+                        uploadArea.style.borderColor = '#ccc';
+                        uploadArea.style.backgroundColor = 'transparent';
+                    }, 200);
+                }
+            });
+        }
+
+        // 處理文件選擇
+        function handleFileSelect(file, source = null) {
+            if (!file.type.startsWith('image/')) {
+                showResult('請選擇圖片文件', 'error');
+                return;
+            }
+
+            selectedFile = file;
+            document.getElementById('analyzeBtn').disabled = false;
+            document.getElementById('testProcessingBtn').disabled = false;
+
+            // 顯示預覽
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('imagePreview').innerHTML =
+                    `<img src="${e.target.result}" class="preview" alt="預覽圖片">`;
+            };
+            reader.readAsDataURL(file);
+
+            const fileName = source || file.name;
+            const fileSize = (file.size / 1024 / 1024).toFixed(2);
+            showResult(`✅ 已選擇文件: ${fileName} (${fileSize} MB)`, 'success');
+        }
+
+        // 測試連接
+        async function testConnection() {
+            const statusDiv = document.getElementById('connectionStatus');
+            statusDiv.textContent = '檢查 LM Studio 連接中...';
+            statusDiv.className = 'status loading';
+
+            try {
+                const response = await fetch(`${API_BASE}/test-connection`);
+                const result = await response.json();
+
+                if (result.success) {
+                    statusDiv.textContent = `✅ LM Studio 連接成功 - ${result.data.message}`;
+                    statusDiv.className = 'status success';
+                    if (result.data.availableModels && result.data.availableModels.length > 0) {
+                        statusDiv.textContent += `\n可用模型: ${result.data.availableModels.join(', ')}`;
+                    }
+                } else {
+                    statusDiv.textContent = `❌ LM Studio 連接失敗: ${result.error.message}`;
+                    statusDiv.className = 'status error';
+                }
+            } catch (error) {
+                statusDiv.textContent = `❌ 連接錯誤: ${error.message}`;
+                statusDiv.className = 'status error';
+            }
+        }
+
+        // 分析圖片
+        async function analyzeImage() {
+            if (!selectedFile) {
+                showResult('請先選擇圖片文件或使用 Ctrl+V 貼上截圖', 'error');
+                return;
+            }
+
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            analyzeBtn.disabled = true;
+            analyzeBtn.textContent = '分析中...';
+
+            showResult('🔍 正在分析護石圖片，請稍候...', 'loading');
+
+            try {
+                // 使用 base64 方式發送（支援剪貼簿圖片）
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    try {
+                        const response = await fetch(`${API_BASE}/analyze-base64`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                image: e.target.result
+                            })
+                        });
+
+                        const result = await response.json();
+
+                        if (result.success) {
+                            const output = `✅ 分析成功！
+
+📊 CSV 輸出:
+${result.data.csvOutput}
+
+⏱️ 處理時間: ${result.data.processingTime}秒
+🕐 時間戳: ${result.data.timestamp}
+
+🤖 模型資訊:
+- 模型: ${result.data.metadata?.model || 'N/A'}
+- 使用 Token: ${result.data.metadata?.tokensUsed || 'N/A'}
+- CSV 行數: ${result.data.metadata?.linesCount || 'N/A'}
+
+💡 提示: 你可以直接複製上面的 CSV 資料使用`;
+
+                            showResult(output, 'success');
+                        } else {
+                            showResult(`❌ 分析失敗: ${result.error.message}\n詳細: ${result.error.details}`, 'error');
+                        }
+                    } catch (error) {
+                        showResult(`❌ 請求錯誤: ${error.message}`, 'error');
+                    } finally {
+                        analyzeBtn.disabled = false;
+                        analyzeBtn.textContent = '分析護石';
+                    }
+                };
+                reader.readAsDataURL(selectedFile);
+
+            } catch (error) {
+                showResult(`❌ 文件讀取錯誤: ${error.message}`, 'error');
+                analyzeBtn.disabled = false;
+                analyzeBtn.textContent = '分析護石';
+            }
+        }
+
+        // 顯示結果
+        function showResult(message, type) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = message;
+            resultDiv.className = `result ${type}`;
+        }
+
+        // 測試圖片處理
+        async function testImageProcessing() {
+            if (!selectedFile) {
+                showResult('請先選擇圖片文件或使用 Ctrl+V 貼上截圖', 'error');
+                return;
+            }
+
+            const testBtn = document.getElementById('testProcessingBtn');
+            testBtn.disabled = true;
+            testBtn.textContent = '處理中...';
+
+            showResult('🔧 正在測試圖片處理功能...', 'loading');
+
+            try {
+                const formData = new FormData();
+                formData.append('image', selectedFile);
+
+                const response = await fetch(`${API_BASE}/test-image-processing`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    const processing = result.data.processing;
+                    const output = `✅ 圖片處理測試成功！
+
+📊 處理結果:
+- 是否優化: ${processing.optimized ? '是' : '否'}
+- 原始大小: ${(processing.originalSize / 1024).toFixed(2)} KB
+- 處理後大小: ${(processing.processedSize / 1024).toFixed(2)} KB
+- 壓縮比例: ${processing.compressionRatio.toFixed(2)}
+
+📐 圖片尺寸:
+- 原始: ${processing.dimensions.original.width} x ${processing.dimensions.original.height}
+- 處理後: ${processing.dimensions.processed.width} x ${processing.dimensions.processed.height}
+
+🕐 處理時間: ${result.data.timestamp}
+
+💡 圖片處理功能正常，可以進行完整分析`;
+
+                    showResult(output, 'success');
+                } else {
+                    showResult(`❌ 圖片處理測試失敗: ${result.error.message}\n詳細: ${result.error.details}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ 請求錯誤: ${error.message}`, 'error');
+            } finally {
+                testBtn.disabled = false;
+                testBtn.textContent = '測試圖片處理';
+            }
+        }
+
+        // 清除結果
+        function clearResult() {
+            document.getElementById('result').innerHTML = '';
+            document.getElementById('imagePreview').innerHTML = '';
+            document.getElementById('fileInput').value = '';
+            selectedFile = null;
+            document.getElementById('analyzeBtn').disabled = true;
+            document.getElementById('testProcessingBtn').disabled = true;
+        }
+    </script>
+</body>
+
+</html>

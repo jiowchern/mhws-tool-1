@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>魔物獵人荒野護石分析器</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐉</text></svg>">
+</head>
+<body>
+    <div id="app">
+        <!-- Header Section -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1 class="app-title">
+                    <span class="title-icon">🐉</span>
+                    魔物獵人荒野護石分析器
+                </h1>
+                <p class="app-subtitle">使用 LM Studio 智能分析護石截圖，快速獲取 CSV 格式數據</p>
+            </div>
+        </header>
+
+        <!-- Status Section -->
+        <section class="status-section">
+            <div class="status-card" id="connectionStatus">
+                <div class="status-icon">🔄</div>
+                <div class="status-text">檢查 LM Studio 連接中...</div>
+            </div>
+        </section>
+
+        <!-- Upload Section -->
+        <section class="upload-section">
+            <div class="upload-card">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📸</div>
+                    <h3 class="upload-title">上傳護石截圖</h3>
+                    <p class="upload-description">拖放護石截圖到這裡，或點擊選擇文件</p>
+                    <p class="upload-hint">💡 或者按 <kbd>Ctrl+V</kbd> 貼上剪貼簿中的截圖</p>
+                    <input type="file" id="fileInput" accept="image/*" hidden>
+                    <div class="upload-formats">支援格式：JPEG, PNG, GIF, WebP</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Controls Section -->
+        <section class="controls-section">
+            <div class="controls-card">
+                <button class="btn btn-secondary" onclick="testConnection()">
+                    <span class="btn-icon">🔗</span>
+                    測試連接
+                </button>
+                <button class="btn btn-secondary" onclick="testImageProcessing()" id="testProcessingBtn" disabled>
+                    <span class="btn-icon">🔧</span>
+                    測試處理
+                </button>
+                <button class="btn btn-primary" onclick="analyzeImage()" id="analyzeBtn" disabled>
+                    <span class="btn-icon">🔍</span>
+                    分析護石
+                </button>
+                <button class="btn btn-outline" onclick="clearResult()">
+                    <span class="btn-icon">🗑️</span>
+                    清除結果
+                </button>
+            </div>
+        </section>
+
+        <!-- Preview Section -->
+        <section class="preview-section" id="previewSection" style="display: none;">
+            <div class="preview-card">
+                <h3 class="section-title">圖片預覽</h3>
+                <div id="imagePreview" class="image-preview"></div>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section class="results-section" id="resultsSection" style="display: none;">
+            <div class="results-card">
+                <div class="results-header">
+                    <h3 class="section-title">分析結果</h3>
+                    <button class="btn btn-small btn-outline" onclick="copyToClipboard()" id="copyBtn" style="display: none;">
+                        <span class="btn-icon">📋</span>
+                        複製 CSV
+                    </button>
+                </div>
+                <div id="result" class="result-content"></div>
+            </div>
+        </section>
+
+        <!-- History Section -->
+        <section class="history-section" id="historySection" style="display: none;">
+            <div class="history-card">
+                <div class="history-header">
+                    <h3 class="section-title">分析歷史</h3>
+                    <button class="btn btn-small btn-outline" onclick="clearHistory()">
+                        <span class="btn-icon">🗑️</span>
+                        清除歷史
+                    </button>
+                </div>
+                <div id="historyList" class="history-list"></div>
+            </div>
+        </section>
+
+        <!-- Loading Overlay -->
+        <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+            <div class="loading-content">
+                <div class="loading-spinner"></div>
+                <div class="loading-text">正在分析護石圖片...</div>
+                <div class="loading-subtext">請稍候，這可能需要幾秒鐘</div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <div class="footer-content">
+                <p>© 2025 魔物獵人荒野護石分析器 | 基於 LM Studio 技術</p>
+                <div class="footer-links">
+                    <a href="#" onclick="showAbout()">關於</a>
+                    <a href="#" onclick="showHelp()">幫助</a>
+                    <a href="#" onclick="toggleTheme()" id="themeToggle">🌙 深色主題</a>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
