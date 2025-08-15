@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This feature involves creating a web application that allows users to upload images (including clipboard paste functionality) and send them to LM Studio along with a predefined prompt for analysis. The application will be compatible with IIS hosting and include a configuration system for easy customization of settings like LM Studio endpoint and prompts.
+This feature involves creating a web application that allows users to upload images (including clipboard paste functionality) and send them to LM Studio along with a predefined prompt for analysis. The application will be containerized using Docker for easy deployment and include a configuration system for easy customization of settings like LM Studio endpoint and prompts.
 
 ## Requirements
 
@@ -52,14 +52,15 @@ This feature involves creating a web application that allows users to upload ima
 
 ### Requirement 5
 
-**User Story:** As a user, I want the web application to work properly when hosted on IIS, so that I can deploy it in a Windows server environment.
+**User Story:** As a user, I want the web application to be easily deployable using Docker containers, so that I can deploy it consistently across different environments.
 
 #### Acceptance Criteria
 
-1. WHEN the application is deployed to IIS THEN the system SHALL serve all static files correctly
-2. WHEN API requests are made THEN the system SHALL handle them through appropriate IIS configuration
-3. WHEN file uploads occur THEN the system SHALL respect IIS file size limits and handle them gracefully
-4. WHEN the application runs on IIS THEN the system SHALL maintain all functionality including image upload and LM Studio communication
+1. WHEN the application is deployed using Docker THEN the system SHALL serve all static files correctly
+2. WHEN API requests are made THEN the system SHALL handle them through the containerized backend
+3. WHEN file uploads occur THEN the system SHALL handle them within Docker container limits
+4. WHEN the application runs in Docker THEN the system SHALL maintain all functionality including image upload and LM Studio communication
+5. WHEN using Docker Compose THEN the system SHALL support both development and production configurations
 
 ### Requirement 6
 

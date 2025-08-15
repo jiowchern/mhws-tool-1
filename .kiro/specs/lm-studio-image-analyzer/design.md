@@ -4,7 +4,7 @@
 
 The LM Studio Image Analyzer is a web application that provides a user-friendly interface for uploading Monster Hunter Wilds talisman screenshots and analyzing them using LM Studio's vision capabilities. The application consists of a frontend web interface and a backend API that communicates with LM Studio's local server.
 
-The system is designed to be IIS-compatible and includes a configuration system for easy deployment and customization. The application processes images through drag-and-drop, file upload, or clipboard paste, then sends them to LM Studio with a specialized prompt for structured CSV output parsing.
+The system is designed to be containerized using Docker for consistent deployment across environments and includes a configuration system for easy deployment and customization. The application processes images through drag-and-drop, file upload, or clipboard paste, then sends them to LM Studio with a specialized prompt for structured CSV output parsing.
 
 ## Architecture
 
@@ -24,19 +24,21 @@ graph TB
 ### Technology Stack
 
 - **Frontend**: HTML5, CSS3, Vanilla JavaScript
-- **Backend**: Node.js with Express.js (or ASP.NET Core for better IIS integration)
-- **Web Server**: IIS with appropriate configuration
-- **Image Processing**: Browser-native File API and Canvas API
+- **Backend**: Node.js with Express.js
+- **Web Server**: Nginx reverse proxy (production) or direct Node.js (development)
+- **Containerization**: Docker with multi-stage builds
+- **Image Processing**: Browser-native File API and Canvas API, Sharp for server-side processing
 - **HTTP Client**: Fetch API for LM Studio communication
 - **Configuration**: JSON-based configuration file
 
 ### Deployment Architecture
 
 The application will be structured as a single-page application with the following components:
-- Static frontend files (HTML, CSS, JS) served by IIS
+- Static frontend files (HTML, CSS, JS) served by Node.js/Express or Nginx
 - Backend API endpoints for LM Studio communication
 - Configuration file for customizable settings
-- IIS configuration for proper routing and file upload handling
+- Docker containers for consistent deployment and scaling
+- Nginx reverse proxy for production load balancing and caching
 
 ## Components and Interfaces
 
@@ -172,7 +174,8 @@ The application will be structured as a single-page application with the followi
 ### Integration Testing
 - **End-to-End**: Test complete workflow from image upload to result display
 - **LM Studio Integration**: Test communication with actual LM Studio instance
-- **IIS Deployment**: Test application behavior when deployed to IIS
+- **Docker Deployment**: Test application behavior when deployed in Docker containers
+- **Container Networking**: Test communication between containers and host LM Studio
 
 ### Performance Testing
 - **Image Processing**: Test with various image sizes and formats
@@ -184,36 +187,32 @@ The application will be structured as a single-page application with the followi
 - **File API Support**: Drag-and-drop, clipboard paste functionality
 - **Mobile Browsers**: Touch-friendly interface testing
 
-## IIS Configuration Requirements
+## Docker Configuration Requirements
 
-### Web.config Setup
-```xml
-<configuration>
-  <system.webServer>
-    <rewrite>
-      <rules>
-        <rule name="API Routes" stopProcessing="true">
-          <match url="^api/(.*)$" />
-          <action type="Rewrite" url="server.js" />
-        </rule>
-      </rules>
-    </rewrite>
-    <security>
-      <requestFiltering>
-        <requestLimits maxAllowedContentLength="10485760" />
-      </requestFiltering>
-    </security>
-  </system.webServer>
-</configuration>
+### Dockerfile Setup
+```dockerfile
+FROM node:18-alpine AS production
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --only=production
+COPY . .
+EXPOSE 3000
+CMD ["node", "start-server.js"]
 ```
 
-### Static File Handling
-- Configure IIS to serve HTML, CSS, JS files directly
-- Set appropriate MIME types for all file extensions
-- Enable compression for better performance
-- Configure caching headers for static assets
+### Docker Compose Configuration
+- **Development**: Single container with direct port exposure
+- **Production**: Multi-container setup with Nginx reverse proxy
+- **Networking**: Bridge network for container communication
+- **Volumes**: Persistent storage for logs and configuration
 
-### API Routing
-- Use URL rewriting to route API calls to backend handler
-- Configure proper HTTP methods (GET, POST) for each endpoint
-- Set up CORS headers if needed for cross-origin requests
+### Container Networking
+- **Host Communication**: Access to LM Studio on host via `host.docker.internal`
+- **Port Mapping**: Container port 3000 mapped to host
+- **Reverse Proxy**: Nginx for load balancing and SSL termination
+- **Health Checks**: Built-in container health monitoring
+
+### Environment Configuration
+- **Environment Variables**: NODE_ENV, PORT, LM_STUDIO_ENDPOINT
+- **Configuration Files**: Mounted volumes for persistent config
+- **Secrets Management**: Docker secrets for sensitive data
