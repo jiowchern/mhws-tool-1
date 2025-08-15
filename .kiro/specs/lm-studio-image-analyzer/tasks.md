@@ -83,6 +83,9 @@
 
 - [ ] 8. Build frontend API communication layer
   - Create fetch-based API client for backend communication
+
+
+
   - Implement request/response handling with proper error catching
   - Add loading state management during API calls
   - Create timeout handling and retry logic on frontend

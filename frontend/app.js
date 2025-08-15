@@ -1250,21 +1250,209 @@ class ImageAnalyzer {
         statusIcon.textContent = icons[type] || '🔄';
     }
 
-    showResult(message, type = 'loading') {
+    showResult(message, type = 'loading', data = null) {
         const resultsSection = document.getElementById('resultsSection');
         const result = document.getElementById('result');
         const copyBtn = document.getElementById('copyBtn');
 
-        result.textContent = message;
-        result.className = `result-content ${type}`;
-        resultsSection.style.display = 'block';
-
-        // Show copy button for successful CSV results
-        if (type === 'success' && message.includes('CSV 輸出:')) {
+        // Enhanced result display for CSV data
+        if (type === 'success' && data && data.csvOutput) {
+            this.displayFormattedCSVResult(data);
             copyBtn.style.display = 'inline-flex';
         } else {
-            copyBtn.style.display = 'none';
+            // Regular text display
+            result.innerHTML = this.formatResultMessage(message, type);
+            result.className = `result-content ${type}`;
+            copyBtn.style.display = type === 'success' && message.includes('CSV 輸出:') ? 'inline-flex' : 'none';
         }
+
+        resultsSection.style.display = 'block';
+        
+        // Auto-scroll to results
+        resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    displayFormattedCSVResult(data) {
+        const result = document.getElementById('result');
+        const csvLines = data.csvOutput.split('\n').filter(line => line.trim() !== '');
+        
+        // Create formatted CSV display
+        const csvTable = this.createCSVTable(csvLines);
+        const metadata = this.createResultMetadata(data);
+        
+        result.innerHTML = `
+            <div class="csv-result-container">
+                <div class="result-header">
+                    <h3>✅ 護石分析完成</h3>
+                    <div class="result-actions">
+                        <button class="btn btn-small btn-outline" onclick="app.downloadCSV()">
+                            <span class="btn-icon">💾</span>下載 CSV
+                        </button>
+                        <button class="btn btn-small btn-outline" onclick="app.shareResult()">
+                            <span class="btn-icon">🔗</span>分享結果
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="csv-display">
+                    <div class="csv-header">
+                        <h4>📊 CSV 資料</h4>
+                        <span class="csv-info">${csvLines.length} 行資料</span>
+                    </div>
+                    ${csvTable}
+                    <div class="csv-raw">
+                        <details>
+                            <summary>查看原始 CSV 資料</summary>
+                            <pre class="csv-raw-content">${data.csvOutput}</pre>
+                        </details>
+                    </div>
+                </div>
+                
+                ${metadata}
+                
+                <div class="result-tips">
+                    <h4>💡 使用提示</h4>
+                    <ul>
+                        <li>點擊「複製 CSV」複製資料到剪貼簿</li>
+                        <li>點擊「下載 CSV」儲存為文件</li>
+                        <li>資料會自動儲存到分析歷史中</li>
+                    </ul>
+                </div>
+            </div>
+        `;
+        
+        result.className = 'result-content success formatted';
+    }
+
+    createCSVTable(csvLines) {
+        if (csvLines.length !== 5) {
+            return `<div class="csv-error">⚠️ CSV 格式異常：預期 5 行，實際 ${csvLines.length} 行</div>`;
+        }
+
+        const [skill1, skill2, skill3, armorSlots, weaponSlots] = csvLines;
+        
+        return `
+            <div class="csv-table">
+                <div class="csv-section">
+                    <h5>🎯 裝備技能</h5>
+                    <div class="skill-list">
+                        ${this.formatSkillRow(skill1, 1)}
+                        ${this.formatSkillRow(skill2, 2)}
+                        ${this.formatSkillRow(skill3, 3)}
+                    </div>
+                </div>
+                
+                <div class="csv-section">
+                    <h5>💎 鑲嵌槽</h5>
+                    <div class="slots-display">
+                        <div class="slot-group">
+                            <span class="slot-label">護甲槽:</span>
+                            <div class="slots">${this.formatSlots(armorSlots)}</div>
+                        </div>
+                        <div class="slot-group">
+                            <span class="slot-label">武器槽:</span>
+                            <div class="slots">${this.formatSlots(weaponSlots)}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    formatSkillRow(skillData, index) {
+        const [skillName, skillLevel] = skillData.split(',');
+        const hasSkill = skillName.trim() !== '' && skillLevel !== '0';
+        
+        if (!hasSkill) {
+            return `
+                <div class="skill-row empty">
+                    <span class="skill-index">${index}</span>
+                    <span class="skill-name">無技能</span>
+                    <span class="skill-level">-</span>
+                </div>
+            `;
+        }
+        
+        return `
+            <div class="skill-row">
+                <span class="skill-index">${index}</span>
+                <span class="skill-name">${skillName.trim()}</span>
+                <span class="skill-level">Lv${skillLevel}</span>
+            </div>
+        `;
+    }
+
+    formatSlots(slotsData) {
+        const slots = slotsData.split(',').map(s => parseInt(s.trim()));
+        return slots.map(level => {
+            if (level === 0) {
+                return '<span class="slot empty">○</span>';
+            } else {
+                return `<span class="slot level-${level}">${level}</span>`;
+            }
+        }).join('');
+    }
+
+    createResultMetadata(data) {
+        return `
+            <div class="result-metadata">
+                <h4>📈 分析資訊</h4>
+                <div class="metadata-grid">
+                    <div class="metadata-item">
+                        <span class="metadata-label">處理時間:</span>
+                        <span class="metadata-value">${data.processingTime}秒</span>
+                    </div>
+                    <div class="metadata-item">
+                        <span class="metadata-label">分析時間:</span>
+                        <span class="metadata-value">${new Date(data.timestamp).toLocaleString('zh-TW')}</span>
+                    </div>
+                    <div class="metadata-item">
+                        <span class="metadata-label">使用模型:</span>
+                        <span class="metadata-value">${data.metadata?.model || 'N/A'}</span>
+                    </div>
+                    <div class="metadata-item">
+                        <span class="metadata-label">Token 使用:</span>
+                        <span class="metadata-value">${data.metadata?.tokensUsed || 'N/A'}</span>
+                    </div>
+                    ${data.metadata?.imageProcessing ? `
+                        <div class="metadata-item">
+                            <span class="metadata-label">圖片優化:</span>
+                            <span class="metadata-value">${data.metadata.imageProcessing.optimized ? '是' : '否'}</span>
+                        </div>
+                        <div class="metadata-item">
+                            <span class="metadata-label">壓縮比例:</span>
+                            <span class="metadata-value">${data.metadata.imageProcessing.compressionRatio?.toFixed(2) || 'N/A'}</span>
+                        </div>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+    }
+
+    formatResultMessage(message, type) {
+        // Enhanced message formatting with icons and structure
+        const lines = message.split('\n');
+        let formattedMessage = '';
+        
+        for (let line of lines) {
+            line = line.trim();
+            if (line === '') continue;
+            
+            // Add icons for different message types
+            if (line.startsWith('✅') || line.startsWith('❌') || line.startsWith('⚠️')) {
+                formattedMessage += `<div class="message-line primary">${line}</div>`;
+            } else if (line.startsWith('📊') || line.startsWith('⏱️') || line.startsWith('🕐') || line.startsWith('🤖')) {
+                formattedMessage += `<div class="message-line info">${line}</div>`;
+            } else if (line.startsWith('💡')) {
+                formattedMessage += `<div class="message-line tip">${line}</div>`;
+            } else if (line.startsWith('•')) {
+                formattedMessage += `<div class="message-line bullet">${line}</div>`;
+            } else {
+                formattedMessage += `<div class="message-line">${line}</div>`;
+            }
+        }
+        
+        return formattedMessage || message;
     }
 
     showLoading(show = true) {
@@ -1373,22 +1561,8 @@ class ImageAnalyzer {
                     const result = await this.apiClient.analyzeBase64Image(e.target.result);
 
                     if (result.success) {
-                        const output = `✅ 分析成功！
-
-📊 CSV 輸出:
-${result.data.csvOutput}
-
-⏱️ 處理時間: ${result.data.processingTime}秒
-🕐 時間戳: ${result.data.timestamp}
-
-🤖 模型資訊:
-- 模型: ${result.data.metadata?.model || 'N/A'}
-- 使用 Token: ${result.data.metadata?.tokensUsed || 'N/A'}
-- CSV 行數: ${result.data.metadata?.linesCount || 'N/A'}
-
-💡 提示: 你可以點擊「複製 CSV」按鈕複製結果`;
-
-                        this.showResult(output, 'success');
+                        // Use enhanced result display
+                        this.showResult('', 'success', result.data);
                         this.addToHistory(result.data.csvOutput, result.data.timestamp);
                     } else {
                         this.showResult(`❌ 分析失敗: ${result.error.message}\n詳細: ${result.error.details}`, 'error');
@@ -1433,13 +1607,27 @@ ${result.data.csvOutput}
     }
 
     copyToClipboard() {
-        const result = document.getElementById('result');
-        const text = result.textContent;
+        // Get the latest CSV data from history or current result
+        let csvData = '';
         
-        // Extract CSV data from the result
-        const csvMatch = text.match(/CSV 輸出:\n([\s\S]*?)\n\n/);
-        if (csvMatch) {
-            const csvData = csvMatch[1];
+        if (this.analysisHistory.length > 0) {
+            csvData = this.analysisHistory[0].csvOutput;
+        } else {
+            // Fallback: extract from result display
+            const result = document.getElementById('result');
+            const csvRawContent = result.querySelector('.csv-raw-content');
+            if (csvRawContent) {
+                csvData = csvRawContent.textContent;
+            } else {
+                const text = result.textContent;
+                const csvMatch = text.match(/CSV 輸出:\n([\s\S]*?)\n\n/);
+                if (csvMatch) {
+                    csvData = csvMatch[1];
+                }
+            }
+        }
+        
+        if (csvData) {
             navigator.clipboard.writeText(csvData).then(() => {
                 const copyBtn = document.getElementById('copyBtn');
                 const originalText = copyBtn.innerHTML;
@@ -1447,11 +1635,160 @@ ${result.data.csvOutput}
                 setTimeout(() => {
                     copyBtn.innerHTML = originalText;
                 }, 2000);
+                
+                // Show temporary notification
+                this.showNotification('CSV 資料已複製到剪貼簿', 'success');
             }).catch(err => {
                 console.error('Failed to copy:', err);
-                alert('複製失敗，請手動選擇文字複製');
+                this.showNotification('複製失敗，請手動選擇文字複製', 'error');
             });
+        } else {
+            this.showNotification('沒有找到 CSV 資料', 'error');
         }
+    }
+
+    downloadCSV() {
+        if (this.analysisHistory.length === 0) {
+            this.showNotification('沒有可下載的 CSV 資料', 'error');
+            return;
+        }
+
+        const latestResult = this.analysisHistory[0];
+        const csvData = latestResult.csvOutput;
+        const timestamp = new Date(latestResult.timestamp).toISOString().slice(0, 19).replace(/:/g, '-');
+        const filename = `talisman-analysis-${timestamp}.csv`;
+
+        // Create and download file
+        const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        
+        if (link.download !== undefined) {
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            this.showNotification(`CSV 文件已下載: ${filename}`, 'success');
+        } else {
+            this.showNotification('瀏覽器不支援文件下載', 'error');
+        }
+    }
+
+    shareResult() {
+        if (this.analysisHistory.length === 0) {
+            this.showNotification('沒有可分享的結果', 'error');
+            return;
+        }
+
+        const latestResult = this.analysisHistory[0];
+        const csvLines = latestResult.csvOutput.split('\n');
+        
+        // Create shareable text
+        const shareText = `🐉 魔物獵人荒野護石分析結果
+
+📊 技能:
+${csvLines[0] ? `1. ${csvLines[0].replace(',', ' Lv')}` : '1. 無'}
+${csvLines[1] ? `2. ${csvLines[1].replace(',', ' Lv')}` : '2. 無'}
+${csvLines[2] ? `3. ${csvLines[2].replace(',', ' Lv')}` : '3. 無'}
+
+💎 鑲嵌槽:
+護甲槽: ${csvLines[3] || '0,0,0'}
+武器槽: ${csvLines[4] || '0,0,0'}
+
+🕐 分析時間: ${new Date(latestResult.timestamp).toLocaleString('zh-TW')}
+
+#魔物獵人荒野 #護石分析`;
+
+        // Try to use Web Share API
+        if (navigator.share) {
+            navigator.share({
+                title: '魔物獵人荒野護石分析結果',
+                text: shareText
+            }).then(() => {
+                this.showNotification('結果已分享', 'success');
+            }).catch(err => {
+                console.log('Share cancelled or failed:', err);
+                this.fallbackShare(shareText);
+            });
+        } else {
+            this.fallbackShare(shareText);
+        }
+    }
+
+    fallbackShare(text) {
+        // Fallback: copy to clipboard
+        navigator.clipboard.writeText(text).then(() => {
+            this.showNotification('分享內容已複製到剪貼簿', 'success');
+        }).catch(err => {
+            console.error('Failed to copy share text:', err);
+            // Last resort: show in modal
+            this.showShareModal(text);
+        });
+    }
+
+    showShareModal(text) {
+        const modal = document.createElement('div');
+        modal.className = 'share-modal';
+        modal.innerHTML = `
+            <div class="share-modal-content">
+                <div class="share-modal-header">
+                    <h3>分享護石分析結果</h3>
+                    <button class="close-btn" onclick="this.parentElement.parentElement.parentElement.remove()">×</button>
+                </div>
+                <div class="share-modal-body">
+                    <textarea readonly class="share-text">${text}</textarea>
+                    <div class="share-actions">
+                        <button class="btn btn-primary" onclick="navigator.clipboard.writeText(this.parentElement.previousElementSibling.value); this.textContent='已複製'; setTimeout(() => this.textContent='複製文字', 2000);">複製文字</button>
+                        <button class="btn btn-outline" onclick="this.parentElement.parentElement.parentElement.parentElement.remove()">關閉</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.body.appendChild(modal);
+        
+        // Auto-remove after 30 seconds
+        setTimeout(() => {
+            if (document.body.contains(modal)) {
+                document.body.removeChild(modal);
+            }
+        }, 30000);
+    }
+
+    showNotification(message, type = 'info') {
+        const notification = document.createElement('div');
+        notification.className = `notification ${type}`;
+        
+        const icons = {
+            success: '✅',
+            error: '❌',
+            info: 'ℹ️',
+            warning: '⚠️'
+        };
+        
+        notification.innerHTML = `
+            <span class="notification-icon">${icons[type]}</span>
+            <span class="notification-message">${message}</span>
+        `;
+        
+        document.body.appendChild(notification);
+        
+        // Animate in
+        setTimeout(() => notification.classList.add('show'), 100);
+        
+        // Auto-remove after 3 seconds
+        setTimeout(() => {
+            notification.classList.remove('show');
+            setTimeout(() => {
+                if (document.body.contains(notification)) {
+                    document.body.removeChild(notification);
+                }
+            }, 300);
+        }, 3000);
     }
 
     clearResult() {
@@ -1508,16 +1845,22 @@ ${result.data.csvOutput}
     selectHistoryItem(id) {
         const item = this.analysisHistory.find(h => h.id == id);
         if (item) {
-            const output = `📋 歷史記錄 #${id}
-
-📊 CSV 輸出:
-${item.csvOutput}
-
-🕐 分析時間: ${item.date}
-
-💡 提示: 你可以點擊「複製 CSV」按鈕複製結果`;
-
-            this.showResult(output, 'success');
+            // Create data object for enhanced display
+            const data = {
+                csvOutput: item.csvOutput,
+                processingTime: 'N/A',
+                timestamp: item.timestamp,
+                metadata: {
+                    model: 'N/A',
+                    tokensUsed: 'N/A',
+                    linesCount: item.csvOutput.split('\n').filter(line => line.trim() !== '').length
+                }
+            };
+            
+            this.showResult('', 'success', data);
+            
+            // Show notification
+            this.showNotification(`已載入歷史記錄 #${id}`, 'info');
         }
     }
 
