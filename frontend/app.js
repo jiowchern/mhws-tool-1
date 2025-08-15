@@ -13,12 +13,157 @@ class ImageAnalyzer {
             await this.loadConfig();
             this.setupEventListeners();
             this.loadHistory();
+            await this.checkClipboardPermissions();
             await this.testConnection();
             console.log('Image Analyzer initialized successfully');
         } catch (error) {
             console.error('Failed to initialize:', error);
             this.showStatus('初始化失敗: ' + error.message, 'error');
         }
+    }
+
+    async checkClipboardPermissions() {
+        try {
+            // Check if clipboard API is available
+            if (!navigator.clipboard) {
+                console.warn('Clipboard API not available');
+                return;
+            }
+
+            // Try to query clipboard permissions
+            if (navigator.permissions && navigator.permissions.query) {
+                try {
+                    const permission = await navigator.permissions.query({ name: 'clipboard-read' });
+                    console.log('Clipboard permission status:', permission.state);
+                    
+                    if (permission.state === 'denied') {
+                        this.showClipboardPermissionHint('剪貼簿權限被拒絕，請在瀏覽器設定中允許剪貼簿存取');
+                    }
+                } catch (permError) {
+                    // Permission query not supported, that's okay
+                    console.log('Clipboard permission query not supported');
+                }
+            }
+
+            // Show helpful hint about clipboard usage
+            this.showClipboardUsageHint();
+
+        } catch (error) {
+            console.warn('Clipboard permission check failed:', error);
+        }
+    }
+
+    showClipboardPermissionHint(message) {
+        const hint = document.createElement('div');
+        hint.className = 'clipboard-hint error';
+        hint.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span>⚠️</span>
+                <span>${message}</span>
+            </div>
+        `;
+        
+        document.body.appendChild(hint);
+        
+        setTimeout(() => hint.classList.add('show'), 100);
+        setTimeout(() => {
+            hint.classList.remove('show');
+            setTimeout(() => document.body.removeChild(hint), 300);
+        }, 5000);
+    }
+
+    showClipboardUsageHint() {
+        // Show hint only once per session
+        if (sessionStorage.getItem('clipboard-hint-shown')) {
+            return;
+        }
+
+        const hint = document.createElement('div');
+        hint.className = 'clipboard-hint';
+        hint.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span>💡</span>
+                <span>使用 Win+Shift+S 截圖後按 Ctrl+V 快速貼上</span>
+            </div>
+        `;
+        
+        document.body.appendChild(hint);
+        
+        setTimeout(() => hint.classList.add('show'), 2000);
+        setTimeout(() => {
+            hint.classList.remove('show');
+            setTimeout(() => document.body.removeChild(hint), 300);
+        }, 8000);
+
+        sessionStorage.setItem('clipboard-hint-shown', 'true');
+    }
+
+    setupClipboardMonitoring() {
+        // Monitor focus events to potentially check clipboard
+        let lastFocusTime = Date.now();
+        
+        window.addEventListener('focus', async () => {
+            const now = Date.now();
+            // Only check if window was unfocused for more than 2 seconds
+            if (now - lastFocusTime > 2000) {
+                await this.checkClipboardContent();
+            }
+            lastFocusTime = now;
+        });
+
+        window.addEventListener('blur', () => {
+            lastFocusTime = Date.now();
+        });
+    }
+
+    async checkClipboardContent() {
+        try {
+            if (!navigator.clipboard || !navigator.clipboard.read) {
+                return;
+            }
+
+            // Try to read clipboard content
+            const clipboardItems = await navigator.clipboard.read();
+            let hasImage = false;
+
+            for (const item of clipboardItems) {
+                if (item.types.some(type => type.startsWith('image/'))) {
+                    hasImage = true;
+                    break;
+                }
+            }
+
+            if (hasImage && !this.selectedFile) {
+                this.showClipboardImageAvailable();
+            }
+
+        } catch (error) {
+            // Clipboard access denied or not supported, ignore silently
+            console.log('Clipboard content check failed:', error.message);
+        }
+    }
+
+    showClipboardImageAvailable() {
+        const hint = document.createElement('div');
+        hint.className = 'clipboard-hint success';
+        hint.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 8px; cursor: pointer;" onclick="document.dispatchEvent(new KeyboardEvent('keydown', {key: 'v', ctrlKey: true}))">
+                <span>📋</span>
+                <span>檢測到剪貼簿中有圖片，按 Ctrl+V 貼上</span>
+            </div>
+        `;
+        
+        document.body.appendChild(hint);
+        
+        setTimeout(() => hint.classList.add('show'), 100);
+        setTimeout(() => {
+            hint.classList.remove('show');
+            setTimeout(() => {
+                if (document.body.contains(hint)) {
+                    document.body.removeChild(hint);
+                }
+            }, 300);
+        }, 4000);
     }
 
     async loadConfig() {
@@ -72,6 +217,11 @@ class ImageAnalyzer {
         
         // Clipboard paste
         document.addEventListener('paste', this.handlePaste.bind(this));
+        
+        // Clipboard change detection (if supported)
+        if ('clipboard' in navigator) {
+            this.setupClipboardMonitoring();
+        }
 
         // Window events
         window.addEventListener('beforeunload', this.saveHistory.bind(this));
@@ -213,23 +363,257 @@ class ImageAnalyzer {
     }
 
     async handlePaste(e) {
-        e.preventDefault();
-        const items = e.clipboardData.items;
-        let imageFile = null;
+        try {
+            // Check if clipboard API is available
+            if (!e.clipboardData && !navigator.clipboard) {
+                this.showResult('❌ 瀏覽器不支援剪貼簿功能', 'error');
+                return;
+            }
 
-        for (let i = 0; i < items.length; i++) {
-            if (items[i].type.indexOf('image') !== -1) {
-                imageFile = items[i].getAsFile();
-                break;
+            e.preventDefault();
+            
+            // Show immediate feedback
+            this.showClipboardFeedback('檢查剪貼簿內容...', 'loading');
+
+            // Try to get clipboard data
+            let clipboardData = null;
+            let imageFile = null;
+            let imageData = null;
+
+            // Method 1: Use clipboardData from paste event (most reliable)
+            if (e.clipboardData) {
+                clipboardData = e.clipboardData;
+                const result = await this.extractImageFromClipboardData(clipboardData);
+                if (result.success) {
+                    imageFile = result.file;
+                    imageData = result.data;
+                }
+            }
+
+            // Method 2: Use modern Clipboard API as fallback
+            if (!imageFile && navigator.clipboard && navigator.clipboard.read) {
+                try {
+                    const clipboardItems = await navigator.clipboard.read();
+                    const result = await this.extractImageFromClipboardItems(clipboardItems);
+                    if (result.success) {
+                        imageFile = result.file;
+                        imageData = result.data;
+                    }
+                } catch (clipboardError) {
+                    console.warn('Clipboard API failed:', clipboardError);
+                    // Continue with the original method
+                }
+            }
+
+            if (imageFile) {
+                this.showClipboardFeedback('✅ 找到剪貼簿圖片', 'success');
+                
+                // Add clipboard-specific metadata
+                const clipboardInfo = {
+                    source: '剪貼簿圖片',
+                    timestamp: new Date().toLocaleString('zh-TW'),
+                    method: clipboardData ? 'paste-event' : 'clipboard-api'
+                };
+
+                // Process the image with enhanced validation
+                await this.processClipboardImage(imageFile, clipboardInfo);
+            } else {
+                this.handleClipboardNoImage(e.clipboardData);
+            }
+
+        } catch (error) {
+            console.error('Clipboard paste error:', error);
+            this.showResult(`❌ 剪貼簿處理失敗: ${error.message}`, 'error');
+        }
+    }
+
+    async extractImageFromClipboardData(clipboardData) {
+        try {
+            const items = clipboardData.items;
+            
+            // Look for image items
+            for (let i = 0; i < items.length; i++) {
+                const item = items[i];
+                
+                if (item.type.startsWith('image/')) {
+                    const file = item.getAsFile();
+                    if (file && file.size > 0) {
+                        return {
+                            success: true,
+                            file: file,
+                            data: {
+                                type: item.type,
+                                kind: item.kind,
+                                size: file.size
+                            }
+                        };
+                    }
+                }
+            }
+
+            return { success: false, error: 'No valid image found' };
+        } catch (error) {
+            return { success: false, error: error.message };
+        }
+    }
+
+    async extractImageFromClipboardItems(clipboardItems) {
+        try {
+            for (const clipboardItem of clipboardItems) {
+                for (const type of clipboardItem.types) {
+                    if (type.startsWith('image/')) {
+                        const blob = await clipboardItem.getType(type);
+                        if (blob && blob.size > 0) {
+                            // Convert blob to file
+                            const file = new File([blob], `clipboard-image.${type.split('/')[1]}`, {
+                                type: type,
+                                lastModified: Date.now()
+                            });
+
+                            return {
+                                success: true,
+                                file: file,
+                                data: {
+                                    type: type,
+                                    size: blob.size,
+                                    method: 'clipboard-api'
+                                }
+                            };
+                        }
+                    }
+                }
+            }
+
+            return { success: false, error: 'No image found in clipboard items' };
+        } catch (error) {
+            return { success: false, error: error.message };
+        }
+    }
+
+    async processClipboardImage(imageFile, clipboardInfo) {
+        try {
+            // Enhanced validation for clipboard images
+            const validation = this.validateClipboardImage(imageFile);
+            if (!validation.valid) {
+                this.showResult(`❌ 剪貼簿圖片驗證失敗: ${validation.error}`, 'error');
+                return;
+            }
+
+            // Process the image
+            this.selectedFile = imageFile;
+            this.enableButtons();
+            this.updateUploadAreaWithClipboardFile(imageFile, clipboardInfo);
+            this.showPreview(imageFile);
+
+            const fileSize = (imageFile.size / 1024 / 1024).toFixed(2);
+            this.showResult(`✅ 已貼上剪貼簿圖片 (${fileSize} MB) - ${clipboardInfo.timestamp}`, 'success');
+
+        } catch (error) {
+            this.showResult(`❌ 處理剪貼簿圖片失敗: ${error.message}`, 'error');
+        }
+    }
+
+    validateClipboardImage(file) {
+        // Basic validation first
+        const basicValidation = this.validateFile(file);
+        if (!basicValidation.valid) {
+            return basicValidation;
+        }
+
+        // Additional clipboard-specific validation
+        if (!file.type) {
+            return { 
+                valid: false, 
+                error: '無法確定剪貼簿圖片格式' 
+            };
+        }
+
+        // Check for suspicious file sizes (too small might be corrupted)
+        if (file.size < 50) {
+            return { 
+                valid: false, 
+                error: '剪貼簿圖片太小，可能已損壞' 
+            };
+        }
+
+        return { valid: true };
+    }
+
+    handleClipboardNoImage(clipboardData) {
+        let message = '❌ 剪貼簿中沒有找到圖片';
+        let suggestions = [];
+
+        if (clipboardData) {
+            const items = clipboardData.items;
+            const types = [];
+            
+            for (let i = 0; i < items.length; i++) {
+                types.push(items[i].type);
+            }
+
+            if (types.length === 0) {
+                suggestions.push('剪貼簿是空的');
+            } else if (types.some(type => type.startsWith('text/'))) {
+                suggestions.push('剪貼簿包含文字內容');
+            } else {
+                suggestions.push(`剪貼簿包含: ${types.join(', ')}`);
             }
         }
 
-        if (imageFile) {
-            this.showResult('正在處理剪貼簿圖片...', 'loading');
-            this.processFile(imageFile, '剪貼簿圖片');
-        } else {
-            this.showResult('剪貼簿中沒有找到圖片，請先用 Win+Shift+S 截圖', 'error');
+        suggestions.push('請使用 Win+Shift+S 截圖後再貼上');
+        suggestions.push('或者直接拖放圖片文件');
+
+        const fullMessage = message + '\n\n💡 建議:\n' + suggestions.map(s => `• ${s}`).join('\n');
+        this.showResult(fullMessage, 'error');
+    }
+
+    showClipboardFeedback(message, type) {
+        // Show temporary feedback in the upload area
+        const uploadArea = document.getElementById('uploadArea');
+        const originalContent = uploadArea.innerHTML;
+        
+        const icons = {
+            loading: '🔄',
+            success: '✅',
+            error: '❌'
+        };
+
+        uploadArea.innerHTML = `
+            <div class="clipboard-feedback ${type}">
+                <div class="feedback-icon">${icons[type]}</div>
+                <div class="feedback-message">${message}</div>
+            </div>
+        `;
+
+        // Reset after a short delay if it's not a success
+        if (type !== 'success') {
+            setTimeout(() => {
+                if (uploadArea.innerHTML.includes('clipboard-feedback')) {
+                    uploadArea.innerHTML = originalContent;
+                }
+            }, 2000);
         }
+    }
+
+    updateUploadAreaWithClipboardFile(file, clipboardInfo) {
+        const uploadArea = document.getElementById('uploadArea');
+        const fileSize = (file.size / 1024 / 1024).toFixed(2);
+        
+        uploadArea.innerHTML = `
+            <div class="upload-icon">📋</div>
+            <h3 class="upload-title">已貼上剪貼簿圖片</h3>
+            <div class="selected-file-info">
+                <div class="file-name">剪貼簿圖片 - ${clipboardInfo.timestamp}</div>
+                <div class="file-details">
+                    <span class="file-size">${fileSize} MB</span>
+                    <span class="file-type">${file.type}</span>
+                    <span class="file-method">${clipboardInfo.method}</span>
+                </div>
+            </div>
+            <p class="upload-hint">點擊選擇其他文件或按 Ctrl+V 貼上新圖片</p>
+        `;
+        
+        uploadArea.classList.add('file-selected', 'clipboard-source');
     }
 
 

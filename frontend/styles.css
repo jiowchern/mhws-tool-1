@@ -220,6 +220,91 @@ section {
     color: #a0aec0;
 }
 
+.file-method {
+    color: #63b3ed;
+    font-size: 0.8rem;
+}
+
+/* Clipboard-specific styles */
+.upload-area.clipboard-source {
+    border-color: #63b3ed;
+    background: #1a2332;
+}
+
+.clipboard-feedback {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    padding: 40px 20px;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.clipboard-feedback.loading {
+    background: rgba(237, 137, 54, 0.1);
+    border: 2px solid #ed8936;
+}
+
+.clipboard-feedback.success {
+    background: rgba(72, 187, 120, 0.1);
+    border: 2px solid #48bb78;
+}
+
+.clipboard-feedback.error {
+    background: rgba(245, 101, 101, 0.1);
+    border: 2px solid #f56565;
+}
+
+.feedback-icon {
+    font-size: 2.5rem;
+    animation: pulse 1.5s infinite;
+}
+
+.feedback-message {
+    font-size: 1.1rem;
+    font-weight: 500;
+    text-align: center;
+    color: #e2e8f0;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+/* Enhanced clipboard detection styles */
+.clipboard-hint {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #2d3748;
+    color: #e2e8f0;
+    padding: 10px 15px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 0.9rem;
+    z-index: 1000;
+    opacity: 0;
+    transform: translateX(100%);
+    transition: all 0.3s ease;
+}
+
+.clipboard-hint.show {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.clipboard-hint.success {
+    border-color: #48bb78;
+    background: #1a2e1a;
+}
+
+.clipboard-hint.error {
+    border-color: #f56565;
+    background: #2d1b1b;
+}
+
 .upload-icon {
     font-size: 4rem;
     margin-bottom: 20px;
