@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API 通信層測試</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #1a202c;
+            color: #e2e8f0;
+        }
+        .test-section {
+            background: #2d3748;
+            padding: 25px;
+            margin: 20px 0;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .test-title {
+            color: #63b3ed;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+        .test-item {
+            margin: 12px 0;
+            padding: 15px;
+            background: #4a5568;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .success { border-left: 4px solid #48bb78; }
+        .error { border-left: 4px solid #f56565; }
+        .info { border-left: 4px solid #63b3ed; }
+        .warning { border-left: 4px solid #ed8936; }
+        
+        .status-icon {
+            font-size: 1.2rem;
+            min-width: 24px;
+        }
+        
+        .test-content {
+            flex: 1;
+        }
+        
+        .code-block {
+            background: #1a202c;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            overflow-x: auto;
+        }
+        
+        .highlight {
+            background: rgba(99, 179, 237, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #63b3ed;
+            margin: 15px 0;
+        }
+        
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .feature-card {
+            background: #4a5568;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .feature-title {
+            color: #63b3ed;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🌐 API 通信層測試清單</h1>
+    
+    <div class="highlight">
+        <strong>🎯 任務 8 目標：</strong> 建立基於 fetch 的 API 客戶端，實現請求/響應處理、錯誤捕獲、載入狀態管理、超時和重試邏輯。
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">🏗️ API 客戶端架構</h2>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <div class="feature-title">APIClient 類</div>
+                <ul>
+                    <li>統一的 API 端點管理</li>
+                    <li>可配置的超時和重試</li>
+                    <li>標準化的錯誤處理</li>
+                    <li>支援多種請求類型</li>
+                </ul>
+            </div>
+            <div class="feature-card">
+                <div class="feature-title">APIError 類</div>
+                <ul>
+                    <li>自定義錯誤類型</li>
+                    <li>HTTP 狀態碼追蹤</li>
+                    <li>錯誤代碼分類</li>
+                    <li>詳細錯誤訊息</li>
+                </ul>
+            </div>
+            <div class="feature-card">
+                <div class="feature-title">ConnectionMonitor 類</div>
+                <ul>
+                    <li>定期健康檢查</li>
+                    <li>連接狀態監控</li>
+                    <li>事件監聽器系統</li>
+                    <li>網路狀態感知</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">🔄 請求/響應處理</h2>
+        <div class="test-item success">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>統一的 fetch 封裝</strong><br>
+                <small>所有 API 調用通過統一的 fetchWithRetry 方法</small>
+            </div>
+        </div>
+        <div class="test-item success">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>自動 JSON 解析</strong><br>
+                <small>自動處理 JSON 響應和錯誤格式</small>
+            </div>
+        </div>
+        <div class="test-item success">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>請求頭管理</strong><br>
+                <small>自動設置 Content-Type 和 Accept 頭</small>
+            </div>
+        </div>
+        <div class="test-item success">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>多種請求方法</strong><br>
+                <small>支援 GET, POST, 文件上傳等方法</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">⚠️ 錯誤捕獲和處理</h2>
+        <div class="test-item error">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>HTTP 錯誤處理</strong><br>
+                <small>自動檢測 4xx 和 5xx 錯誤並解析錯誤訊息</small>
+            </div>
+        </div>
+        <div class="test-item error">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>網路錯誤處理</strong><br>
+                <small>檢測網路連接問題並提供適當的錯誤訊息</small>
+            </div>
+        </div>
+        <div class="test-item error">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>超時錯誤處理</strong><br>
+                <small>使用 AbortController 實現請求超時控制</small>
+            </div>
+        </div>
+        <div class="test-item error">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>錯誤分類和代碼</strong><br>
+                <small>提供錯誤代碼 (TIMEOUT, NETWORK_ERROR 等) 便於處理</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">⏳ 載入狀態管理</h2>
+        <div class="test-item info">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>上傳進度追蹤</strong><br>
+                <small>使用 XMLHttpRequest 實現文件上傳進度回調</small>
+            </div>
+        </div>
+        <div class="test-item info">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>請求狀態指示</strong><br>
+                <small>在按鈕和界面中顯示請求進度</small>
+            </div>
+        </div>
+        <div class="test-item info">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>載入覆蓋層</strong><br>
+                <small>長時間操作時顯示全螢幕載入指示</small>
+            </div>
+        </div>
+        <div class="test-item info">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>操作防重複</strong><br>
+                <small>請求進行中時禁用相關按鈕防止重複提交</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">🔄 超時和重試邏輯</h2>
+        <div class="test-item warning">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>可配置超時</strong><br>
+                <small>預設 30 秒，分析請求 60 秒，可按需調整</small>
+            </div>
+        </div>
+        <div class="test-item warning">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>指數退避重試</strong><br>
+                <small>網路錯誤時自動重試，延遲時間遞增</small>
+            </div>
+        </div>
+        <div class="test-item warning">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>最大重試次數</strong><br>
+                <small>預設最多重試 3 次，避免無限重試</small>
+            </div>
+        </div>
+        <div class="test-item warning">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>智能重試判斷</strong><br>
+                <small>只對網路錯誤重試，HTTP 錯誤不重試</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">📡 連接監控</h2>
+        <div class="test-item info">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>定期健康檢查</strong><br>
+                <small>每 30 秒檢查一次 API 健康狀態</small>
+            </div>
+        </div>
+        <div class="test-item info">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>網路狀態監聽</strong><br>
+                <small>監聽瀏覽器 online/offline 事件</small>
+            </div>
+        </div>
+        <div class="test-item info">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>狀態變化通知</strong><br>
+                <small>連接狀態改變時更新 UI 顯示</small>
+            </div>
+        </div>
+        <div class="test-item info">
+            <span class="status-icon">✅</span>
+            <div class="test-content">
+                <strong>事件監聽器系統</strong><br>
+                <small>支援多個組件監聽連接狀態變化</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">🛠️ API 方法</h2>
+        <div class="code-block">
+// 基本請求方法
+apiClient.get('/config')
+apiClient.post('/config', data)
+
+// 文件上傳 (帶進度)
+apiClient.uploadFile('/analyze', file, options, onProgress)
+
+// 專用方法
+apiClient.checkHealth()
+apiClient.getConfig()
+apiClient.updateConfig(config)
+apiClient.testConnection()
+apiClient.testImageProcessing(file, onProgress)
+apiClient.analyzeImage(file, onProgress)
+apiClient.analyzeBase64Image(imageData, customPrompt)
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">🧪 測試步驟</h2>
+        <div class="test-item">
+            <span class="status-icon">1️⃣</span>
+            <div class="test-content">
+                <strong>基本連接測試</strong><br>
+                啟動服務器，檢查連接狀態指示是否正確
+            </div>
+        </div>
+        <div class="test-item">
+            <span class="status-icon">2️⃣</span>
+            <div class="test-content">
+                <strong>API 調用測試</strong><br>
+                測試配置獲取、LM Studio 連接測試等功能
+            </div>
+        </div>
+        <div class="test-item">
+            <span class="status-icon">3️⃣</span>
+            <div class="test-content">
+                <strong>文件上傳測試</strong><br>
+                上傳圖片文件，檢查進度指示和結果處理
+            </div>
+        </div>
+        <div class="test-item">
+            <span class="status-icon">4️⃣</span>
+            <div class="test-content">
+                <strong>錯誤處理測試</strong><br>
+                關閉服務器，測試錯誤訊息和重試邏輯
+            </div>
+        </div>
+        <div class="test-item">
+            <span class="status-icon">5️⃣</span>
+            <div class="test-content">
+                <strong>超時測試</strong><br>
+                模擬慢速網路，測試超時和重試機制
+            </div>
+        </div>
+        <div class="test-item">
+            <span class="status-icon">6️⃣</span>
+            <div class="test-content">
+                <strong>連接監控測試</strong><br>
+                斷開網路連接，檢查狀態監控是否正常
+            </div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">✨ 新增功能亮點</h2>
+        <div class="test-item success">
+            <span class="status-icon">🎯</span>
+            <div class="test-content">
+                <strong>統一 API 客戶端</strong><br>
+                <small>所有 API 調用通過統一接口，便於維護和擴展</small>
+            </div>
+        </div>
+        <div class="test-item success">
+            <span class="status-icon">🔄</span>
+            <div class="test-content">
+                <strong>智能重試機制</strong><br>
+                <small>指數退避算法，避免服務器過載</small>
+            </div>
+        </div>
+        <div class="test-item success">
+            <span class="status-icon">📊</span>
+            <div class="test-content">
+                <strong>上傳進度追蹤</strong><br>
+                <small>實時顯示文件上傳進度，提升用戶體驗</small>
+            </div>
+        </div>
+        <div class="test-item success">
+            <span class="status-icon">🔍</span>
+            <div class="test-content">
+                <strong>詳細錯誤分析</strong><br>
+                <small>根據錯誤類型提供具體的解決建議</small>
+            </div>
+        </div>
+        <div class="test-item success">
+            <span class="status-icon">📡</span>
+            <div class="test-content">
+                <strong>連接狀態監控</strong><br>
+                <small>實時監控 API 健康狀態，及時發現問題</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="highlight">
+        <strong>💡 使用說明：</strong><br>
+        • API 客戶端自動處理所有網路通信<br>
+        • 錯誤會自動分類並提供解決建議<br>
+        • 文件上傳會顯示實時進度<br>
+        • 連接問題會自動檢測和提示<br>
+        • 支援自動重試和超時控制
+    </div>
+</body>
+</html>

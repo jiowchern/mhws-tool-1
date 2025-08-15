@@ -1,3 +1,418 @@
+// API Communication Layer
+class APIClient {
+    constructor(baseURL) {
+        this.baseURL = baseURL;
+        this.defaultTimeout = 30000; // 30 seconds
+        this.maxRetries = 3;
+        this.retryDelay = 1000; // 1 second
+    }
+
+    /**
+     * Create a fetch request with timeout and retry logic
+     * @param {string} endpoint - API endpoint
+     * @param {object} options - Fetch options
+     * @param {number} attempt - Current attempt number
+     * @returns {Promise<Response>} Fetch response
+     */
+    async fetchWithRetry(endpoint, options = {}, attempt = 1) {
+        const url = `${this.baseURL}${endpoint}`;
+        const timeout = options.timeout || this.defaultTimeout;
+        
+        // Create abort controller for timeout
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), timeout);
+        
+        // Merge options with defaults
+        const fetchOptions = {
+            signal: controller.signal,
+            headers: {
+                'Accept': 'application/json',
+                ...options.headers
+            },
+            ...options
+        };
+
+        try {
+            console.log(`API Request [${attempt}/${this.maxRetries}]: ${options.method || 'GET'} ${url}`);
+            
+            const response = await fetch(url, fetchOptions);
+            clearTimeout(timeoutId);
+            
+            // Check if response is ok
+            if (!response.ok) {
+                const errorText = await response.text();
+                let errorMessage;
+                
+                try {
+                    const errorJson = JSON.parse(errorText);
+                    errorMessage = errorJson.error?.message || errorJson.message || `HTTP ${response.status}`;
+                } catch {
+                    errorMessage = errorText || `HTTP ${response.status} ${response.statusText}`;
+                }
+                
+                throw new APIError(errorMessage, response.status, errorJson?.error?.code);
+            }
+            
+            return response;
+            
+        } catch (error) {
+            clearTimeout(timeoutId);
+            
+            // Handle different error types
+            if (error.name === 'AbortError') {
+                throw new APIError(`請求超時 (${timeout}ms)`, 408, 'TIMEOUT');
+            }
+            
+            if (error instanceof APIError) {
+                throw error;
+            }
+            
+            // Network or other errors
+            const isNetworkError = error.message.includes('fetch') || 
+                                 error.code === 'ECONNREFUSED' || 
+                                 error.code === 'ENOTFOUND';
+            
+            if (isNetworkError && attempt < this.maxRetries) {
+                console.warn(`Network error, retrying in ${this.retryDelay}ms...`);
+                await this.delay(this.retryDelay * attempt);
+                return this.fetchWithRetry(endpoint, options, attempt + 1);
+            }
+            
+            throw new APIError(
+                isNetworkError ? '網路連接失敗，請檢查網路連接' : error.message,
+                0,
+                'NETWORK_ERROR'
+            );
+        }
+    }
+
+    /**
+     * GET request
+     * @param {string} endpoint - API endpoint
+     * @param {object} options - Request options
+     * @returns {Promise<object>} Response data
+     */
+    async get(endpoint, options = {}) {
+        const response = await this.fetchWithRetry(endpoint, {
+            method: 'GET',
+            ...options
+        });
+        
+        return await response.json();
+    }
+
+    /**
+     * POST request with JSON body
+     * @param {string} endpoint - API endpoint
+     * @param {object} data - Request data
+     * @param {object} options - Request options
+     * @returns {Promise<object>} Response data
+     */
+    async post(endpoint, data = null, options = {}) {
+        const requestOptions = {
+            method: 'POST',
+            ...options
+        };
+
+        if (data && !options.body && !(data instanceof FormData)) {
+            requestOptions.headers = {
+                'Content-Type': 'application/json',
+                ...options.headers
+            };
+            requestOptions.body = JSON.stringify(data);
+        } else if (data instanceof FormData) {
+            requestOptions.body = data;
+        } else if (options.body) {
+            requestOptions.body = options.body;
+        }
+
+        const response = await this.fetchWithRetry(endpoint, requestOptions);
+        return await response.json();
+    }
+
+    /**
+     * Upload file with progress tracking
+     * @param {string} endpoint - API endpoint
+     * @param {File} file - File to upload
+     * @param {object} options - Upload options
+     * @param {function} onProgress - Progress callback
+     * @returns {Promise<object>} Response data
+     */
+    async uploadFile(endpoint, file, options = {}, onProgress = null) {
+        return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            const formData = new FormData();
+            
+            formData.append(options.fieldName || 'image', file);
+            
+            // Add additional form fields
+            if (options.additionalFields) {
+                Object.entries(options.additionalFields).forEach(([key, value]) => {
+                    formData.append(key, value);
+                });
+            }
+
+            // Progress tracking
+            if (onProgress) {
+                xhr.upload.addEventListener('progress', (e) => {
+                    if (e.lengthComputable) {
+                        const percentComplete = (e.loaded / e.total) * 100;
+                        onProgress(percentComplete, e.loaded, e.total);
+                    }
+                });
+            }
+
+            // Handle response
+            xhr.addEventListener('load', () => {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        resolve(response);
+                    } catch (error) {
+                        reject(new APIError('無效的響應格式', xhr.status, 'INVALID_RESPONSE'));
+                    }
+                } else {
+                    try {
+                        const errorResponse = JSON.parse(xhr.responseText);
+                        reject(new APIError(
+                            errorResponse.error?.message || '上傳失敗',
+                            xhr.status,
+                            errorResponse.error?.code
+                        ));
+                    } catch {
+                        reject(new APIError(`上傳失敗: HTTP ${xhr.status}`, xhr.status, 'UPLOAD_ERROR'));
+                    }
+                }
+            });
+
+            // Handle errors
+            xhr.addEventListener('error', () => {
+                reject(new APIError('網路錯誤', 0, 'NETWORK_ERROR'));
+            });
+
+            xhr.addEventListener('timeout', () => {
+                reject(new APIError('上傳超時', 408, 'TIMEOUT'));
+            });
+
+            // Set timeout
+            xhr.timeout = options.timeout || this.defaultTimeout;
+
+            // Send request
+            xhr.open('POST', `${this.baseURL}${endpoint}`);
+            xhr.send(formData);
+        });
+    }
+
+    /**
+     * Delay utility for retry logic
+     * @param {number} ms - Milliseconds to delay
+     * @returns {Promise} Promise that resolves after delay
+     */
+    delay(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    /**
+     * Check API health
+     * @returns {Promise<object>} Health status
+     */
+    async checkHealth() {
+        return await this.get('/health');
+    }
+
+    /**
+     * Get configuration
+     * @returns {Promise<object>} Configuration data
+     */
+    async getConfig() {
+        return await this.get('/config');
+    }
+
+    /**
+     * Update configuration
+     * @param {object} config - New configuration
+     * @returns {Promise<object>} Updated configuration
+     */
+    async updateConfig(config) {
+        return await this.post('/config', config);
+    }
+
+    /**
+     * Test LM Studio connection
+     * @returns {Promise<object>} Connection test result
+     */
+    async testConnection() {
+        return await this.get('/test-connection');
+    }
+
+    /**
+     * Test image processing
+     * @param {File} file - Image file
+     * @param {function} onProgress - Progress callback
+     * @returns {Promise<object>} Processing result
+     */
+    async testImageProcessing(file, onProgress = null) {
+        return await this.uploadFile('/test-image-processing', file, {
+            fieldName: 'image'
+        }, onProgress);
+    }
+
+    /**
+     * Analyze image (file upload)
+     * @param {File} file - Image file
+     * @param {function} onProgress - Progress callback
+     * @returns {Promise<object>} Analysis result
+     */
+    async analyzeImage(file, onProgress = null) {
+        return await this.uploadFile('/analyze', file, {
+            fieldName: 'image'
+        }, onProgress);
+    }
+
+    /**
+     * Analyze base64 image
+     * @param {string} imageData - Base64 image data
+     * @param {string} customPrompt - Optional custom prompt
+     * @returns {Promise<object>} Analysis result
+     */
+    async analyzeBase64Image(imageData, customPrompt = null) {
+        const data = { image: imageData };
+        if (customPrompt) {
+            data.customPrompt = customPrompt;
+        }
+        
+        return await this.post('/analyze-base64', data, {
+            timeout: 60000 // 60 seconds for analysis
+        });
+    }
+}
+
+// Custom API Error class
+class APIError extends Error {
+    constructor(message, status = 0, code = null) {
+        super(message);
+        this.name = 'APIError';
+        this.status = status;
+        this.code = code;
+    }
+
+    toString() {
+        return `${this.name}: ${this.message} (${this.status}${this.code ? `, ${this.code}` : ''})`;
+    }
+}
+
+// Connection Monitor for API health
+class ConnectionMonitor {
+    constructor(apiClient) {
+        this.apiClient = apiClient;
+        this.isOnline = true;
+        this.lastCheck = null;
+        this.checkInterval = 30000; // 30 seconds
+        this.intervalId = null;
+        this.listeners = [];
+    }
+
+    /**
+     * Start monitoring connection
+     */
+    start() {
+        this.checkConnection();
+        this.intervalId = setInterval(() => {
+            this.checkConnection();
+        }, this.checkInterval);
+
+        // Listen to online/offline events
+        window.addEventListener('online', () => {
+            console.log('Network connection restored');
+            this.checkConnection();
+        });
+
+        window.addEventListener('offline', () => {
+            console.log('Network connection lost');
+            this.setConnectionStatus(false);
+        });
+    }
+
+    /**
+     * Stop monitoring
+     */
+    stop() {
+        if (this.intervalId) {
+            clearInterval(this.intervalId);
+            this.intervalId = null;
+        }
+    }
+
+    /**
+     * Check API connection
+     */
+    async checkConnection() {
+        try {
+            const result = await this.apiClient.checkHealth();
+            this.setConnectionStatus(true);
+            this.lastCheck = new Date();
+            return true;
+        } catch (error) {
+            console.warn('Connection check failed:', error.message);
+            this.setConnectionStatus(false);
+            return false;
+        }
+    }
+
+    /**
+     * Set connection status and notify listeners
+     * @param {boolean} isOnline - Connection status
+     */
+    setConnectionStatus(isOnline) {
+        if (this.isOnline !== isOnline) {
+            this.isOnline = isOnline;
+            this.notifyListeners(isOnline);
+        }
+    }
+
+    /**
+     * Add connection status listener
+     * @param {function} callback - Callback function
+     */
+    addListener(callback) {
+        this.listeners.push(callback);
+    }
+
+    /**
+     * Remove connection status listener
+     * @param {function} callback - Callback function
+     */
+    removeListener(callback) {
+        this.listeners = this.listeners.filter(listener => listener !== callback);
+    }
+
+    /**
+     * Notify all listeners of connection status change
+     * @param {boolean} isOnline - Connection status
+     */
+    notifyListeners(isOnline) {
+        this.listeners.forEach(callback => {
+            try {
+                callback(isOnline);
+            } catch (error) {
+                console.error('Connection listener error:', error);
+            }
+        });
+    }
+
+    /**
+     * Get connection status
+     * @returns {object} Connection status info
+     */
+    getStatus() {
+        return {
+            isOnline: this.isOnline,
+            lastCheck: this.lastCheck,
+            checkInterval: this.checkInterval
+        };
+    }
+}
+
 // Main frontend application
 class ImageAnalyzer {
     constructor() {
@@ -5,6 +420,8 @@ class ImageAnalyzer {
         this.selectedFile = null;
         this.analysisHistory = [];
         this.API_BASE = '/api';
+        this.apiClient = new APIClient(this.API_BASE);
+        this.connectionMonitor = new ConnectionMonitor(this.apiClient);
         this.init();
     }
 
@@ -15,6 +432,7 @@ class ImageAnalyzer {
             this.loadHistory();
             await this.checkClipboardPermissions();
             await this.testConnection();
+            this.setupConnectionMonitoring();
             console.log('Image Analyzer initialized successfully');
         } catch (error) {
             console.error('Failed to initialize:', error);
@@ -98,6 +516,20 @@ class ImageAnalyzer {
         sessionStorage.setItem('clipboard-hint-shown', 'true');
     }
 
+    setupConnectionMonitoring() {
+        // Add connection status listener
+        this.connectionMonitor.addListener((isOnline) => {
+            if (isOnline) {
+                this.showStatus('✅ 服務器連接正常', 'success');
+            } else {
+                this.showStatus('❌ 服務器連接中斷，請檢查網路連接', 'error');
+            }
+        });
+
+        // Start monitoring
+        this.connectionMonitor.start();
+    }
+
     setupClipboardMonitoring() {
         // Monitor focus events to potentially check clipboard
         let lastFocusTime = Date.now();
@@ -168,8 +600,7 @@ class ImageAnalyzer {
 
     async loadConfig() {
         try {
-            const response = await fetch(`${this.API_BASE}/config`);
-            const result = await response.json();
+            const result = await this.apiClient.getConfig();
             if (result.success) {
                 this.config = result.data;
                 console.log('Configuration loaded:', this.config);
@@ -845,8 +1276,7 @@ class ImageAnalyzer {
         this.showStatus('檢查 LM Studio 連接中...', 'loading');
 
         try {
-            const response = await fetch(`${this.API_BASE}/test-connection`);
-            const result = await response.json();
+            const result = await this.apiClient.testConnection();
 
             if (result.success) {
                 let message = `✅ LM Studio 連接成功 - ${result.data.message}`;
@@ -861,7 +1291,11 @@ class ImageAnalyzer {
                 this.showStatus(`❌ LM Studio 連接失敗: ${result.error.message}`, 'error');
             }
         } catch (error) {
-            this.showStatus(`❌ 連接錯誤: ${error.message}`, 'error');
+            if (error instanceof APIError) {
+                this.showStatus(`❌ 連接錯誤: ${error.message}`, 'error');
+            } else {
+                this.showStatus(`❌ 未知錯誤: ${error.message}`, 'error');
+            }
         }
     }
 
@@ -879,15 +1313,13 @@ class ImageAnalyzer {
         this.showResult('🔧 正在測試圖片處理功能...', 'loading');
 
         try {
-            const formData = new FormData();
-            formData.append('image', this.selectedFile);
-
-            const response = await fetch(`${this.API_BASE}/test-image-processing`, {
-                method: 'POST',
-                body: formData
-            });
-
-            const result = await response.json();
+            const result = await this.apiClient.testImageProcessing(
+                this.selectedFile,
+                (progress, loaded, total) => {
+                    const percent = Math.round(progress);
+                    testBtn.innerHTML = `<span class="btn-icon">📤</span>上傳中 ${percent}%`;
+                }
+            );
 
             if (result.success) {
                 const processing = result.data.processing;
@@ -910,7 +1342,11 @@ class ImageAnalyzer {
                 this.showResult(`❌ 圖片處理測試失敗: ${result.error.message}\n詳細: ${result.error.details}`, 'error');
             }
         } catch (error) {
-            this.showResult(`❌ 請求錯誤: ${error.message}`, 'error');
+            if (error instanceof APIError) {
+                this.showResult(`❌ API 錯誤: ${error.message}`, 'error');
+            } else {
+                this.showResult(`❌ 未知錯誤: ${error.message}`, 'error');
+            }
         } finally {
             testBtn.innerHTML = originalText;
             testBtn.disabled = false;
@@ -934,17 +1370,7 @@ class ImageAnalyzer {
             const reader = new FileReader();
             reader.onload = async (e) => {
                 try {
-                    const response = await fetch(`${this.API_BASE}/analyze-base64`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            image: e.target.result
-                        })
-                    });
-
-                    const result = await response.json();
+                    const result = await this.apiClient.analyzeBase64Image(e.target.result);
 
                     if (result.success) {
                         const output = `✅ 分析成功！
@@ -968,17 +1394,38 @@ ${result.data.csvOutput}
                         this.showResult(`❌ 分析失敗: ${result.error.message}\n詳細: ${result.error.details}`, 'error');
                     }
                 } catch (error) {
-                    this.showResult(`❌ 請求錯誤: ${error.message}`, 'error');
+                    if (error instanceof APIError) {
+                        let errorMessage = `❌ API 錯誤: ${error.message}`;
+                        
+                        // Provide specific guidance based on error type
+                        if (error.code === 'TIMEOUT') {
+                            errorMessage += '\n\n💡 建議: 圖片分析超時，請嘗試:\n• 使用較小的圖片\n• 檢查 LM Studio 是否正常運行\n• 稍後再試';
+                        } else if (error.code === 'NETWORK_ERROR') {
+                            errorMessage += '\n\n💡 建議: 網路連接問題，請檢查:\n• 網路連接是否正常\n• LM Studio 服務是否啟動\n• 防火牆設定';
+                        }
+                        
+                        this.showResult(errorMessage, 'error');
+                    } else {
+                        this.showResult(`❌ 未知錯誤: ${error.message}`, 'error');
+                    }
                 } finally {
                     analyzeBtn.innerHTML = originalText;
                     this.enableButtons();
                     this.showLoading(false);
                 }
             };
+            
+            reader.onerror = () => {
+                this.showResult('❌ 文件讀取失敗，請檢查文件是否損壞', 'error');
+                analyzeBtn.innerHTML = originalText;
+                this.enableButtons();
+                this.showLoading(false);
+            };
+            
             reader.readAsDataURL(this.selectedFile);
 
         } catch (error) {
-            this.showResult(`❌ 文件讀取錯誤: ${error.message}`, 'error');
+            this.showResult(`❌ 文件處理錯誤: ${error.message}`, 'error');
             analyzeBtn.innerHTML = originalText;
             this.enableButtons();
             this.showLoading(false);
