@@ -1,0 +1,60 @@
+# Monster Hunter Wilds Talisman Analyzer - Docker Compose Configuration
+version: '3.8'
+
+services:
+  # Main application service
+  mhw-talisman-analyzer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: mhw-talisman-analyzer
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOST=0.0.0.0
+      # LM Studio connection (adjust IP as needed)
+      - LM_STUDIO_ENDPOINT=http://host.docker.internal:1234/v1/chat/completions
+    volumes:
+      # Mount config directory for persistent configuration
+      - ./config:/app/config:rw
+      # Mount logs directory for persistent logs
+      - ./logs:/app/logs:rw
+    networks:
+      - mhw-network
+    depends_on:
+      - nginx
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.mhw-analyzer.rule=Host(`localhost`)"
+      - "traefik.http.services.mhw-analyzer.loadbalancer.server.port=3000"
+
+  # Nginx reverse proxy for production deployment
+  nginx:
+    image: nginx:alpine
+    container_name: mhw-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/ssl:/etc/nginx/ssl:ro
+    networks:
+      - mhw-network
+    depends_on:
+      - mhw-talisman-analyzer
+
+networks:
+  mhw-network:
+    driver: bridge
+    name: mhw-talisman-analyzer-network
+
+volumes:
+  mhw-config:
+    driver: local
+  mhw-logs:
+    driver: local

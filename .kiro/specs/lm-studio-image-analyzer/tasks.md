@@ -91,6 +91,8 @@
   - Create timeout handling and retry logic on frontend
   - _Requirements: 3.2, 3.3, 7.1, 7.2, 7.3, 7.4_
 
+
+
 - [ ] 9. Implement results display and user interaction
   - Create formatted CSV results display in monospace text area
   - Add copy-to-clipboard functionality for analysis results
@@ -98,10 +100,10 @@
   - Create clear error message display for all error types
   - _Requirements: 6.1, 6.2, 6.4, 7.2, 7.5_
 
-- [ ] 10. Create IIS deployment configuration
-  - Write web.config file with proper URL rewriting rules
-  - Configure static file serving and MIME types
-  - Set up request size limits and security settings
+- [ ] 10. Create Docker deployment configuration
+  - Write Dockerfile for containerized deployment
+  - Create docker-compose.yml for easy deployment
+  - Configure environment variables and networking
   - Create deployment scripts and documentation
   - _Requirements: 5.1, 5.2, 5.3, 5.4_
 
