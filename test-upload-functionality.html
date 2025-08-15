@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>圖片上傳功能測試</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #1a202c;
+            color: #e2e8f0;
+        }
+        .test-section {
+            background: #2d3748;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .test-title {
+            color: #63b3ed;
+            margin-bottom: 15px;
+        }
+        .test-item {
+            margin: 10px 0;
+            padding: 10px;
+            background: #4a5568;
+            border-radius: 4px;
+        }
+        .success { border-left: 4px solid #48bb78; }
+        .error { border-left: 4px solid #f56565; }
+        .info { border-left: 4px solid #63b3ed; }
+    </style>
+</head>
+<body>
+    <h1>🧪 圖片上傳功能測試清單</h1>
+    
+    <div class="test-section">
+        <h2 class="test-title">📁 文件選擇功能</h2>
+        <div class="test-item info">✅ 點擊上傳區域開啟文件選擇對話框</div>
+        <div class="test-item info">✅ 支援鍵盤快捷鍵 Ctrl+O 開啟文件選擇</div>
+        <div class="test-item info">✅ 支援 Enter 和空格鍵在上傳區域觸發文件選擇</div>
+        <div class="test-item info">✅ 多文件選擇時顯示警告並選擇第一個</div>
+        <div class="test-item info">✅ 文件選擇後清空 input 值以支援重複選擇</div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">🖱️ 拖放功能</h2>
+        <div class="test-item info">✅ 拖放文件到上傳區域</div>
+        <div class="test-item info">✅ 拖放時顯示視覺回饋（邊框顏色變化）</div>
+        <div class="test-item info">✅ 拖放非圖片文件時顯示錯誤提示</div>
+        <div class="test-item info">✅ 多文件拖放時顯示警告並選擇第一個</div>
+        <div class="test-item info">✅ 拖放離開區域時重置視覺狀態</div>
+        <div class="test-item info">✅ 防止頁面其他區域的拖放行為</div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">🔍 文件驗證</h2>
+        <div class="test-item success">✅ 支援的格式：JPEG, PNG, GIF, WebP</div>
+        <div class="test-item error">❌ 不支援的格式顯示錯誤訊息</div>
+        <div class="test-item error">❌ 文件大小超過 10MB 顯示錯誤</div>
+        <div class="test-item error">❌ 空文件或損壞文件顯示錯誤</div>
+        <div class="test-item error">❌ 文件名過長顯示錯誤</div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">🖼️ 圖片預覽</h2>
+        <div class="test-item info">✅ 顯示圖片預覽（最大 400px 高度）</div>
+        <div class="test-item info">✅ 顯示圖片元數據（尺寸、長寬比、大小、格式）</div>
+        <div class="test-item info">✅ 載入時顯示載入動畫</div>
+        <div class="test-item error">❌ 損壞圖片顯示錯誤訊息</div>
+        <div class="test-item info">✅ 響應式設計適應不同螢幕</div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">🎨 使用者體驗</h2>
+        <div class="test-item info">✅ 選擇文件後上傳區域顯示文件資訊</div>
+        <div class="test-item info">✅ 清除結果時重置上傳區域</div>
+        <div class="test-item info">✅ 鍵盤快捷鍵支援（Ctrl+O, Ctrl+V, Escape）</div>
+        <div class="test-item info">✅ 無障礙支援（ARIA 標籤、鍵盤導航）</div>
+        <div class="test-item info">✅ 視覺回饋和狀態指示</div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">📋 剪貼簿功能</h2>
+        <div class="test-item info">✅ Ctrl+V 貼上剪貼簿圖片</div>
+        <div class="test-item info">✅ 貼上時顯示視覺回饋</div>
+        <div class="test-item error">❌ 剪貼簿無圖片時顯示錯誤</div>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">🧪 測試步驟</h2>
+        <ol style="color: #cbd5e0;">
+            <li>啟動服務器：<code>node start-server.js</code></li>
+            <li>開啟瀏覽器訪問：<code>http://localhost:3000</code></li>
+            <li>測試各種上傳方式：
+                <ul>
+                    <li>點擊上傳區域選擇文件</li>
+                    <li>拖放圖片文件到上傳區域</li>
+                    <li>使用 Win+Shift+S 截圖後按 Ctrl+V</li>
+                    <li>使用 Ctrl+O 快捷鍵</li>
+                </ul>
+            </li>
+            <li>測試文件驗證：
+                <ul>
+                    <li>上傳不支援的格式（如 .txt）</li>
+                    <li>上傳超大文件</li>
+                    <li>上傳損壞的圖片</li>
+                </ul>
+            </li>
+            <li>檢查預覽功能和元數據顯示</li>
+            <li>測試響應式設計（調整瀏覽器窗口大小）</li>
+        </ol>
+    </div>
+
+    <div class="test-section">
+        <h2 class="test-title">✨ 新增功能亮點</h2>
+        <div class="test-item success">🎯 增強的文件驗證（格式、大小、完整性）</div>
+        <div class="test-item success">📊 詳細的圖片元數據顯示</div>
+        <div class="test-item success">🎨 改進的拖放視覺回饋</div>
+        <div class="test-item success">⌨️ 完整的鍵盤快捷鍵支援</div>
+        <div class="test-item success">♿ 無障礙功能支援</div>
+        <div class="test-item success">📱 響應式設計優化</div>
+        <div class="test-item success">🔄 載入狀態和錯誤處理</div>
+    </div>
+</body>
+</html>

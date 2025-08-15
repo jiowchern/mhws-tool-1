@@ -49,43 +49,167 @@ class ImageAnalyzer {
         const uploadArea = document.getElementById('uploadArea');
         const fileInput = document.getElementById('fileInput');
 
+        // Make upload area focusable for accessibility
+        uploadArea.setAttribute('tabindex', '0');
+        uploadArea.setAttribute('role', 'button');
+        uploadArea.setAttribute('aria-label', '點擊或拖放圖片文件到這裡上傳');
+
         uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInput.click();
+            }
+        });
+        
         uploadArea.addEventListener('dragover', this.handleDragOver.bind(this));
         uploadArea.addEventListener('dragleave', this.handleDragLeave.bind(this));
         uploadArea.addEventListener('drop', this.handleDrop.bind(this));
         fileInput.addEventListener('change', this.handleFileSelect.bind(this));
 
+        // Global keyboard shortcuts
+        document.addEventListener('keydown', this.handleGlobalKeyDown.bind(this));
+        
         // Clipboard paste
         document.addEventListener('paste', this.handlePaste.bind(this));
-        document.addEventListener('keydown', this.handleKeyDown.bind(this));
 
         // Window events
         window.addEventListener('beforeunload', this.saveHistory.bind(this));
+        
+        // Prevent default drag behaviors on document
+        document.addEventListener('dragover', (e) => e.preventDefault());
+        document.addEventListener('drop', (e) => e.preventDefault());
+    }
+
+    handleGlobalKeyDown(e) {
+        // Ctrl/Cmd + O: Open file dialog
+        if ((e.ctrlKey || e.metaKey) && e.key === 'o') {
+            e.preventDefault();
+            document.getElementById('fileInput').click();
+        }
+        
+        // Ctrl/Cmd + V: Paste from clipboard (handled in handlePaste)
+        if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
+            const uploadArea = document.getElementById('uploadArea');
+            uploadArea.style.borderColor = '#63b3ed';
+            uploadArea.style.backgroundColor = '#1a202c';
+            
+            setTimeout(() => {
+                uploadArea.style.borderColor = '';
+                uploadArea.style.backgroundColor = '';
+            }, 200);
+        }
+        
+        // Escape: Clear current selection
+        if (e.key === 'Escape') {
+            this.clearResult();
+        }
     }
 
     handleDragOver(e) {
         e.preventDefault();
-        document.getElementById('uploadArea').classList.add('dragover');
+        e.stopPropagation();
+        
+        const uploadArea = document.getElementById('uploadArea');
+        uploadArea.classList.add('dragover');
+        
+        // Show drag feedback
+        const dragTypes = Array.from(e.dataTransfer.types);
+        if (dragTypes.includes('Files')) {
+            e.dataTransfer.dropEffect = 'copy';
+            this.updateDragFeedback('拖放圖片到這裡', 'success');
+        } else {
+            e.dataTransfer.dropEffect = 'none';
+            this.updateDragFeedback('只支援圖片文件', 'error');
+        }
     }
 
     handleDragLeave(e) {
         e.preventDefault();
-        document.getElementById('uploadArea').classList.remove('dragover');
+        e.stopPropagation();
+        
+        // Only remove dragover if leaving the upload area completely
+        const uploadArea = document.getElementById('uploadArea');
+        const rect = uploadArea.getBoundingClientRect();
+        const x = e.clientX;
+        const y = e.clientY;
+        
+        if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+            uploadArea.classList.remove('dragover');
+            this.resetDragFeedback();
+        }
     }
 
     handleDrop(e) {
         e.preventDefault();
-        document.getElementById('uploadArea').classList.remove('dragover');
+        e.stopPropagation();
+        
+        const uploadArea = document.getElementById('uploadArea');
+        uploadArea.classList.remove('dragover');
+        this.resetDragFeedback();
+        
         const files = e.dataTransfer.files;
-        if (files.length > 0) {
-            this.processFile(files[0]);
+        
+        if (files.length === 0) {
+            this.showResult('❌ 沒有檢測到文件', 'error');
+            return;
+        }
+        
+        if (files.length > 1) {
+            this.showResult('❌ 一次只能上傳一個圖片文件', 'error');
+            return;
+        }
+        
+        this.processFile(files[0]);
+    }
+
+    updateDragFeedback(message, type) {
+        const uploadArea = document.getElementById('uploadArea');
+        const titleElement = uploadArea.querySelector('.upload-title');
+        const descElement = uploadArea.querySelector('.upload-description');
+        
+        if (titleElement && descElement) {
+            titleElement.textContent = message;
+            descElement.style.display = 'none';
+            
+            if (type === 'error') {
+                uploadArea.style.borderColor = '#f56565';
+                uploadArea.style.backgroundColor = '#2d1b1b';
+            } else {
+                uploadArea.style.borderColor = '#48bb78';
+                uploadArea.style.backgroundColor = '#1a2e1a';
+            }
+        }
+    }
+
+    resetDragFeedback() {
+        const uploadArea = document.getElementById('uploadArea');
+        const titleElement = uploadArea.querySelector('.upload-title');
+        const descElement = uploadArea.querySelector('.upload-description');
+        
+        if (titleElement && descElement) {
+            titleElement.textContent = '上傳護石截圖';
+            descElement.style.display = 'block';
+            uploadArea.style.borderColor = '';
+            uploadArea.style.backgroundColor = '';
         }
     }
 
     handleFileSelect(e) {
-        if (e.target.files.length > 0) {
-            this.processFile(e.target.files[0]);
+        const files = e.target.files;
+        
+        if (files.length === 0) {
+            return;
         }
+        
+        if (files.length > 1) {
+            this.showResult('❌ 一次只能選擇一個圖片文件，已選擇第一個文件', 'error');
+        }
+        
+        this.processFile(files[0]);
+        
+        // Clear the input so the same file can be selected again
+        e.target.value = '';
     }
 
     async handlePaste(e) {
@@ -108,27 +232,19 @@ class ImageAnalyzer {
         }
     }
 
-    handleKeyDown(e) {
-        if (e.ctrlKey && e.key === 'v') {
-            const uploadArea = document.getElementById('uploadArea');
-            uploadArea.style.borderColor = '#007bff';
-            uploadArea.style.backgroundColor = '#f8f9ff';
-            
-            setTimeout(() => {
-                uploadArea.style.borderColor = '';
-                uploadArea.style.backgroundColor = '';
-            }, 200);
-        }
-    }
+
 
     processFile(file, source = null) {
-        if (!file.type.startsWith('image/')) {
-            this.showResult('請選擇圖片文件', 'error');
+        // Enhanced file validation
+        const validation = this.validateFile(file);
+        if (!validation.valid) {
+            this.showResult(`❌ ${validation.error}`, 'error');
             return;
         }
 
         this.selectedFile = file;
         this.enableButtons();
+        this.updateUploadAreaWithFile(file, source);
         this.showPreview(file);
 
         const fileName = source || file.name;
@@ -136,15 +252,159 @@ class ImageAnalyzer {
         this.showResult(`✅ 已選擇文件: ${fileName} (${fileSize} MB)`, 'success');
     }
 
+    validateFile(file) {
+        // Check if file exists
+        if (!file) {
+            return { valid: false, error: '沒有選擇文件' };
+        }
+
+        // Check file type
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+        if (!allowedTypes.includes(file.type.toLowerCase())) {
+            return { 
+                valid: false, 
+                error: `不支援的文件格式: ${file.type}。支援格式: JPEG, PNG, GIF, WebP` 
+            };
+        }
+
+        // Check file size (10MB limit)
+        const maxSize = 10 * 1024 * 1024; // 10MB
+        if (file.size > maxSize) {
+            const fileSize = (file.size / 1024 / 1024).toFixed(2);
+            return { 
+                valid: false, 
+                error: `文件太大: ${fileSize} MB。最大支援 10 MB` 
+            };
+        }
+
+        // Check minimum file size (avoid empty files)
+        if (file.size < 100) {
+            return { 
+                valid: false, 
+                error: '文件太小，可能是空文件或損壞的圖片' 
+            };
+        }
+
+        // Check file name
+        if (file.name && file.name.length > 255) {
+            return { 
+                valid: false, 
+                error: '文件名太長，請重新命名文件' 
+            };
+        }
+
+        return { valid: true };
+    }
+
+    updateUploadAreaWithFile(file, source = null) {
+        const uploadArea = document.getElementById('uploadArea');
+        const fileName = source || file.name;
+        const fileSize = (file.size / 1024 / 1024).toFixed(2);
+        
+        // Update upload area to show selected file
+        uploadArea.innerHTML = `
+            <div class="upload-icon">✅</div>
+            <h3 class="upload-title">已選擇文件</h3>
+            <div class="selected-file-info">
+                <div class="file-name">${fileName}</div>
+                <div class="file-details">
+                    <span class="file-size">${fileSize} MB</span>
+                    <span class="file-type">${file.type}</span>
+                </div>
+            </div>
+            <p class="upload-hint">點擊選擇其他文件或拖放新文件替換</p>
+        `;
+        
+        // Add selected state styling
+        uploadArea.classList.add('file-selected');
+    }
+
+    resetUploadArea() {
+        const uploadArea = document.getElementById('uploadArea');
+        uploadArea.classList.remove('file-selected');
+        
+        uploadArea.innerHTML = `
+            <div class="upload-icon">📸</div>
+            <h3 class="upload-title">上傳護石截圖</h3>
+            <p class="upload-description">拖放護石截圖到這裡，或點擊選擇文件</p>
+            <p class="upload-hint">💡 或者按 <kbd>Ctrl+V</kbd> 貼上剪貼簿中的截圖</p>
+            <div class="upload-formats">支援格式：JPEG, PNG, GIF, WebP</div>
+        `;
+    }
+
     showPreview(file) {
         const reader = new FileReader();
+        // Show loading state
+        const previewSection = document.getElementById('previewSection');
+        const imagePreview = document.getElementById('imagePreview');
+        
+        imagePreview.innerHTML = `
+            <div class="preview-loading">
+                <div class="loading-spinner"></div>
+                <div class="loading-text">正在載入圖片預覽...</div>
+            </div>
+        `;
+        previewSection.style.display = 'block';
+
         reader.onload = (e) => {
-            const previewSection = document.getElementById('previewSection');
-            const imagePreview = document.getElementById('imagePreview');
+            // Create image element to get dimensions
+            const img = new Image();
+            img.onload = () => {
+                const dimensions = `${img.width} x ${img.height}`;
+                const aspectRatio = (img.width / img.height).toFixed(2);
+                
+                // Create enhanced preview with metadata
+                imagePreview.innerHTML = `
+                    <div class="preview-container">
+                        <img src="${e.target.result}" class="preview-image" alt="預覽圖片" 
+                             style="max-width: 100%; max-height: 400px; object-fit: contain;">
+                        <div class="preview-metadata">
+                            <div class="metadata-item">
+                                <span class="metadata-label">尺寸:</span>
+                                <span class="metadata-value">${dimensions} 像素</span>
+                            </div>
+                            <div class="metadata-item">
+                                <span class="metadata-label">長寬比:</span>
+                                <span class="metadata-value">${aspectRatio}:1</span>
+                            </div>
+                            <div class="metadata-item">
+                                <span class="metadata-label">文件大小:</span>
+                                <span class="metadata-value">${(file.size / 1024).toFixed(1)} KB</span>
+                            </div>
+                            <div class="metadata-item">
+                                <span class="metadata-label">格式:</span>
+                                <span class="metadata-value">${file.type}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Update validation result with dimensions
+                if (this.selectedFile === file) {
+                    const fileName = file.name;
+                    const fileSize = (file.size / 1024 / 1024).toFixed(2);
+                    this.showResult(`✅ 已選擇文件: ${fileName} (${fileSize} MB, ${dimensions})`, 'success');
+                }
+            };
             
-            imagePreview.innerHTML = `<img src="${e.target.result}" class="preview-image" alt="預覽圖片">`;
+            img.onerror = () => {
+                imagePreview.innerHTML = `
+                    <div class="preview-error">
+                        <div class="error-icon">⚠️</div>
+                        <div class="error-message">無法預覽圖片</div>
+                        <div class="error-details">圖片可能已損壞或格式不正確</div>
+                    </div>
+                `;
+            };
+            
+            img.src = e.target.result;
             previewSection.style.display = 'block';
         };
+        
+        reader.onerror = () => {
+            this.showResult('❌ 無法讀取文件，請檢查文件是否損壞', 'error');
+        };
+        
         reader.readAsDataURL(file);
     }
 
@@ -371,6 +631,7 @@ ${result.data.csvOutput}
         document.getElementById('resultsSection').style.display = 'none';
         this.selectedFile = null;
         this.disableButtons();
+        this.resetUploadArea();
     }
 
     addToHistory(csvOutput, timestamp) {
