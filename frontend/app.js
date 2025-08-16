@@ -1189,6 +1189,7 @@ class ImageAnalyzer {
         // Show loading state
         const previewSection = document.getElementById('previewSection');
         const imagePreview = document.getElementById('imagePreview');
+        const fileInfo = document.getElementById('fileInfo');
         
         imagePreview.innerHTML = `
             <div class="preview-loading">
@@ -1196,6 +1197,15 @@ class ImageAnalyzer {
                 <div class="loading-text">正在載入圖片預覽...</div>
             </div>
         `;
+        
+        fileInfo.innerHTML = `
+            <h4>📄 文件信息</h4>
+            <div class="info-item">
+                <span class="info-label">載入中...</span>
+                <span class="info-value">請稍候</span>
+            </div>
+        `;
+        
         previewSection.style.display = 'block';
 
         reader.onload = (e) => {
@@ -1204,37 +1214,46 @@ class ImageAnalyzer {
             img.onload = () => {
                 const dimensions = `${img.width} x ${img.height}`;
                 const aspectRatio = (img.width / img.height).toFixed(2);
+                const fileSize = (file.size / 1024 / 1024).toFixed(2);
                 
-                // Create enhanced preview with metadata
+                // Display large image in left panel
                 imagePreview.innerHTML = `
-                    <div class="preview-container">
-                        <img src="${e.target.result}" class="preview-image" alt="預覽圖片" 
-                             style="max-width: 100%; max-height: 400px; object-fit: contain;">
-                        <div class="preview-metadata">
-                            <div class="metadata-item">
-                                <span class="metadata-label">尺寸:</span>
-                                <span class="metadata-value">${dimensions} 像素</span>
-                            </div>
-                            <div class="metadata-item">
-                                <span class="metadata-label">長寬比:</span>
-                                <span class="metadata-value">${aspectRatio}:1</span>
-                            </div>
-                            <div class="metadata-item">
-                                <span class="metadata-label">文件大小:</span>
-                                <span class="metadata-value">${(file.size / 1024).toFixed(1)} KB</span>
-                            </div>
-                            <div class="metadata-item">
-                                <span class="metadata-label">格式:</span>
-                                <span class="metadata-value">${file.type}</span>
-                            </div>
-                        </div>
+                    <img src="${e.target.result}" class="preview-image" alt="預覽圖片" 
+                         style="max-width: 100%; max-height: 500px; object-fit: contain; border-radius: 8px;">
+                `;
+                
+                // Display file info in right panel
+                fileInfo.innerHTML = `
+                    <h4>📄 文件信息</h4>
+                    <div class="info-item">
+                        <span class="info-label">文件名稱</span>
+                        <span class="info-value">${file.name}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">文件大小</span>
+                        <span class="info-value">${fileSize} MB</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">圖片尺寸</span>
+                        <span class="info-value">${dimensions}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">長寬比</span>
+                        <span class="info-value">${aspectRatio}:1</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">文件格式</span>
+                        <span class="info-value">${file.type}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">狀態</span>
+                        <span class="info-value" style="color: #48bb78;">✅ 已載入</span>
                     </div>
                 `;
                 
                 // Update validation result with dimensions
                 if (this.selectedFile === file) {
                     const fileName = file.name;
-                    const fileSize = (file.size / 1024 / 1024).toFixed(2);
                     this.showResult(`✅ 已選擇文件: ${fileName} (${fileSize} MB, ${dimensions})`, 'success');
                 }
             };
@@ -1245,6 +1264,14 @@ class ImageAnalyzer {
                         <div class="error-icon">⚠️</div>
                         <div class="error-message">無法預覽圖片</div>
                         <div class="error-details">圖片可能已損壞或格式不正確</div>
+                    </div>
+                `;
+                
+                fileInfo.innerHTML = `
+                    <h4>📄 文件信息</h4>
+                    <div class="info-item">
+                        <span class="info-label">狀態</span>
+                        <span class="info-value" style="color: #f56565;">❌ 載入失敗</span>
                     </div>
                 `;
             };
@@ -1863,6 +1890,7 @@ ${csvLines[2] ? `3. ${csvLines[2].replace(',', ' Lv')}` : '3. 無'}
     clearResult() {
         document.getElementById('result').innerHTML = '';
         document.getElementById('imagePreview').innerHTML = '';
+        document.getElementById('fileInfo').innerHTML = '';
         document.getElementById('fileInput').value = '';
         document.getElementById('previewSection').style.display = 'none';
         document.getElementById('resultsSection').style.display = 'none';
@@ -1941,6 +1969,44 @@ ${csvLines[2] ? `3. ${csvLines[2].replace(',', ' Lv')}` : '3. 無'}
         }
     }
 
+    async loadSampleImage(imagePath) {
+        try {
+            // Show loading state
+            this.showNotification('載入示範圖片中...', 'info');
+            
+            // Fetch the sample image
+            const response = await fetch(imagePath);
+            if (!response.ok) {
+                throw new Error(`無法載入示範圖片: ${response.status}`);
+            }
+            
+            const blob = await response.blob();
+            
+            // Create a File object from the blob
+            const file = new File([blob], 'sample-image.png', { type: blob.type });
+            
+            // Use existing image handling logic
+            this.processFile(file, '示範圖片');
+            
+            // Enable analyze button
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            analyzeBtn.disabled = false;
+            
+            // Show success message
+            this.showNotification('示範圖片載入成功！點擊「分析護石」開始體驗', 'success');
+            
+            // Scroll to preview section
+            const previewSection = document.getElementById('previewSection');
+            if (previewSection) {
+                previewSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            
+        } catch (error) {
+            console.error('Failed to load sample image:', error);
+            this.showNotification(`載入示範圖片失敗: ${error.message}`, 'error');
+        }
+    }
+
     loadHistory() {
         try {
             const saved = localStorage.getItem('mhw-talisman-history');
@@ -1993,6 +2059,10 @@ function clearResult() {
 
 function clearHistory() {
     app.clearHistory();
+}
+
+function loadSampleImage(imagePath) {
+    app.loadSampleImage(imagePath);
 }
 
 function showAbout() {

@@ -31,16 +31,35 @@
             </div>
         </section>
 
-        <!-- Upload Section -->
-        <section class="upload-section">
-            <div class="upload-card">
-                <div class="upload-area" id="uploadArea">
-                    <div class="upload-icon">📸</div>
-                    <h3 class="upload-title">上傳護石截圖</h3>
-                    <p class="upload-description">拖放護石截圖到這裡，或點擊選擇文件</p>
-                    <p class="upload-hint">💡 或者按 <kbd>Ctrl+V</kbd> 貼上剪貼簿中的截圖</p>
-                    <input type="file" id="fileInput" accept="image/*" hidden>
-                    <div class="upload-formats">支援格式：JPEG, PNG, GIF, WebP</div>
+        <!-- Sample and Upload Section -->
+        <section class="sample-upload-section">
+            <div class="sample-upload-layout">
+                <!-- Left: Sample Images -->
+                <div class="sample-side">
+                    <div class="sample-card">
+                        <h3 class="section-title">📋 示範圖片</h3>
+                        <p class="sample-description">點擊下方示範圖片來體驗分析功能</p>
+                        <div class="sample-images" id="sampleImages">
+                            <div class="sample-image-item" onclick="loadSampleImage('assets/example-1.png')">
+                                <img src="assets/example-1.png" alt="示範護石截圖" class="sample-image">
+                                <div class="sample-label">示範護石 #1</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Right: Upload Area -->
+                <div class="upload-side">
+                    <div class="upload-card">
+                        <div class="upload-area" id="uploadArea">
+                            <div class="upload-icon">📸</div>
+                            <h3 class="upload-title">上傳護石截圖</h3>
+                            <p class="upload-description">拖放護石截圖到這裡，或點擊選擇文件</p>
+                            <p class="upload-hint">💡 或者按 <kbd>Ctrl+V</kbd> 貼上剪貼簿中的截圖</p>
+                            <input type="file" id="fileInput" accept="image/*" hidden>
+                            <div class="upload-formats">支援格式：JPEG, PNG, GIF, WebP</div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -71,7 +90,14 @@
         <section class="preview-section" id="previewSection" style="display: none;">
             <div class="preview-card">
                 <h3 class="section-title">圖片預覽</h3>
-                <div id="imagePreview" class="image-preview"></div>
+                <div class="preview-layout">
+                    <div class="preview-left">
+                        <div id="imagePreview" class="image-preview"></div>
+                    </div>
+                    <div class="preview-right">
+                        <div id="fileInfo" class="file-info"></div>
+                    </div>
+                </div>
             </div>
         </section>
 

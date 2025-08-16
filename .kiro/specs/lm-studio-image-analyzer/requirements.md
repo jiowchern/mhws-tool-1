@@ -69,9 +69,10 @@ This feature involves creating a web application that allows users to upload ima
 #### Acceptance Criteria
 
 1. WHEN LM Studio returns results THEN the system SHALL display them in a monospace text area for CSV readability
-2. WHEN results are displayed THEN the system SHALL provide a copy-to-clipboard button
+2. WHEN results are displayed THEN the system SHALL provide a copy-to-clipboard button for the CSV data
 3. WHEN the analysis is in progress THEN the system SHALL show a loading indicator
 4. WHEN multiple analyses are performed THEN the system SHALL maintain a history of recent results
+5. WHEN the copy button is clicked THEN the system SHALL copy the CSV data to clipboard and show confirmation feedback
 
 ### Requirement 7
 
@@ -84,3 +85,15 @@ This feature involves creating a web application that allows users to upload ima
 3. WHEN LM Studio service is unavailable THEN the system SHALL show a connection error message
 4. WHEN the response takes too long THEN the system SHALL implement a timeout and notify the user
 5. WHEN the response format is unexpected THEN the system SHALL handle it gracefully and show a parsing error message
+
+### Requirement 8
+
+**User Story:** As a user, I want to see example images and try the analysis functionality with sample data, so that I can understand how the tool works before uploading my own screenshots.
+
+#### Acceptance Criteria
+
+1. WHEN the user accesses the web interface THEN the system SHALL display a sample image from the assets folder
+2. WHEN the user clicks on the sample image THEN the system SHALL load it as if it were uploaded
+3. WHEN the sample image is loaded THEN the system SHALL enable the analysis button for demonstration
+4. WHEN the user analyzes the sample image THEN the system SHALL show expected CSV output format
+5. WHEN multiple sample images exist THEN the system SHALL provide navigation between different examples

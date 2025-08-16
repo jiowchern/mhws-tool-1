@@ -44,6 +44,7 @@ class Server {
 
         // Static file serving
         this.app.use(express.static(path.join(__dirname, '../frontend')));
+        this.app.use('/assets', express.static(path.join(__dirname, '../assets')));
 
         // Multer configuration for file uploads
         this.upload = multer({

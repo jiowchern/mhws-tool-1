@@ -58,9 +58,17 @@ The application will be structured as a single-page application with the followi
   - `displayResults(csvData)`: Show formatted CSV results
   - `showLoading()`: Display loading indicator
   - `showError(message)`: Display error messages
-  - `copyToClipboard()`: Copy results to clipboard
+  - `copyToClipboard()`: Copy results to clipboard with user feedback
+  - `showCopyConfirmation()`: Display copy success message
 
-#### 3. Configuration Manager
+#### 3. Sample Image Component
+- **Purpose**: Provide example images for demonstration
+- **Interface**:
+  - `loadSampleImage(imagePath)`: Load sample image from assets
+  - `displaySampleImages()`: Show available sample images
+  - `selectSampleImage(index)`: Select specific sample for analysis
+
+#### 4. Configuration Manager
 - **Purpose**: Load and apply frontend configuration settings
 - **Interface**:
   - `loadConfig()`: Load configuration from backend

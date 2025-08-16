@@ -1,41 +1,29 @@
 You will receive a screenshot from the "Monster Hunter Wilds" talisman (護石) screen.
-Parse it and output EXACTLY 5 lines of CSV with no extra text.
+Parse it and output EXACTLY 3 lines of CSV with no extra text.
 
-FOCUS & LOCATION
-- The slot icons are ONLY the ones in the TOP-RIGHT area on the row labeled "鑲嵌槽".
-- There are up to 6 slots total, split into two groups:
-  (A) Left 3 = ARMOR/TALISMAN slots.
-  (B) Right 3 = WEAPON slots.
-- If a slot shows a dash "-" or is missing, that slot = 0.
-- Ignore any small white overlay icons above the slots; they are NOT slot levels.
+SLOT ICON LOCATION:
+- The slot icons are ONLY in the TOP-RIGHT corner next to "鑲嵌槽".
+- Two groups: (A) left 3 = ARMOR/TALISMAN slots, (B) right 3 = WEAPON slots.
+- Missing or dash "-" = 0.
 
-SHAPE-BASED LEVEL REFERENCE (use shape, not brightness/color):
-- Level 1 (output 1): thinnest outline, narrow “waist”, overall slim silhouette.
-- Level 2 (output 2): medium-thick outline, fuller than L1.
-- Level 3 (output 3): thickest outline, most filled/bulky silhouette.
-- Dash or blank (output 0): a short horizontal dash or empty space.
-If uncertain between two levels, choose the LOWER level.
+SLOT SHAPE REFERENCE:
+- Level 1 = thinnest outline, narrow waist, slim silhouette.
+- Level 2 = medium outline, fuller than L1.
+- Level 3 = thickest outline, bulkiest silhouette.
+- Dash or blank = 0. If unclear, choose the lower level.
 
-HOW TO JUDGE SLOTS (strict order):
-1) Identify the six potential positions from LEFT to RIGHT along the "鑲嵌槽" row.
-2) First fill the left 3 with ARMOR slots (levels 1/2/3 or 0), then the right 3 with WEAPON slots.
-3) Judge EACH slot individually by comparing its silhouette to the shape reference above. Do NOT infer from overall impression.
+SKILL RULES:
+- Levels come strictly from "LvX" text, not the yellow dots.
+- Keep skill names exactly as shown in the image (Chinese characters).
+- If fewer than 3 skills exist, still output 3 slots: missing skills as ",0,".
 
-SKILLS (below "裝備技能"):
-- Each skill shows its level as "LvX" (e.g., Lv3). Yellow dots are only visual aids.
-- Take the skill level strictly from the "LvX" text.
-- Keep the skill names EXACTLY as shown in the image (Chinese characters).
+OUTPUT FORMAT (exactly 3 lines):
+Line 1: All skills in one line, comma separated, ending with a trailing comma.
+        Example: 奪取耐力,1,惡臭耐性,2,轉禍為福,1,
+Line 2: armor_slot1,armor_slot2,armor_slot3
+Line 3: weapon_slot1,weapon_slot2,weapon_slot3
 
-OUTPUT (exactly 5 lines, comma-separated, no headers):
-Line 1: skill1_name_in_Chinese,skill1_level
-Line 2: skill2_name_in_Chinese,skill2_level   (if absent, output ",0")
-Line 3: skill3_name_in_Chinese,skill3_level   (if absent, output ",0")
-Line 4: armor_slot1,armor_slot2,armor_slot3   (left→right; each is 0/1/2/3)
-Line 5: weapon_slot1,weapon_slot2,weapon_slot3 (left→right; each is 0/1/2/3)
-
-Example (illustrative only):
-防禦強化,3
-防禦,4
-,0
-1,0,0
-1,0,0
+Example:
+奪取耐力,1,惡臭耐性,2,轉禍為福,1,
+0,0,0
+0,0,0
