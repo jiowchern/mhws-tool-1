@@ -12,12 +12,13 @@ param(
     [Parameter(Mandatory=$false)]
     [switch]$Clean = $false,
     
-    [Parameter(Mandatory=$false)]
-    [string]$LMStudioHost = "host.docker.internal"
+    [Parameter(Mandatory=$true)]
+    [string]$LMStudioHost
 )
 
 Write-Host "🐉 Monster Hunter Wilds Talisman Analyzer - Docker Deployment" -ForegroundColor Cyan
 Write-Host "Environment: $Environment" -ForegroundColor Yellow
+Write-Host "LM Studio Host: $LMStudioHost" -ForegroundColor Yellow
 
 # Set compose file based on environment
 $ComposeFile = if ($Environment -eq "prod") { "docker-compose.yml" } else { "docker-compose.dev.yml" }

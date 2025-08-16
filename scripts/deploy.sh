@@ -16,7 +16,7 @@ NC='\033[0m' # No Color
 ENVIRONMENT="dev"
 BUILD=false
 CLEAN=false
-LM_STUDIO_HOST="host.docker.internal"
+LM_STUDIO_HOST=""
 
 # Parse command line arguments
 while [[ $# -gt 0 ]]; do
@@ -43,7 +43,7 @@ while [[ $# -gt 0 ]]; do
             echo "  --env [dev|prod]     Set environment (default: dev)"
             echo "  --build              Force rebuild of Docker image"
             echo "  --clean              Clean up existing containers and images"
-            echo "  --lm-studio-host     LM Studio host address (default: host.docker.internal)"
+            echo "  --lm-studio-host     LM Studio host address (REQUIRED)"
             echo "  -h, --help           Show this help message"
             exit 0
             ;;
@@ -54,8 +54,17 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+# Check if LM Studio host is provided
+if [ -z "$LM_STUDIO_HOST" ]; then
+    echo -e "${RED}❌ Error: LM Studio host address is required${NC}"
+    echo -e "${YELLOW}Usage: $0 --lm-studio-host <host_address> [other options]${NC}"
+    echo -e "${YELLOW}Example: $0 --lm-studio-host 192.168.50.4${NC}"
+    exit 1
+fi
+
 echo -e "${CYAN}🐉 Monster Hunter Wilds Talisman Analyzer - Docker Deployment${NC}"
 echo -e "${YELLOW}Environment: $ENVIRONMENT${NC}"
+echo -e "${YELLOW}LM Studio Host: $LM_STUDIO_HOST${NC}"
 
 # Set compose file based on environment
 if [ "$ENVIRONMENT" = "prod" ]; then

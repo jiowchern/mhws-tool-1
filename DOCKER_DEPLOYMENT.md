@@ -26,28 +26,56 @@ git clone <repository-url>
 cd mhws-tool-1
 
 # 確保 LM Studio 正在運行
-# 訪問 http://localhost:1234 確認 LM Studio 可用
+# 開發環境: http://192.168.50.4:1234
+# 生產環境: http://192.168.50.171:1234
 ```
 
-### 2. 本地開發部署
+### 2. 開發環境部署 (LM Studio: 192.168.50.4)
 
 ```bash
+# Windows PowerShell - 使用便捷腳本
+.\scripts\deploy-dev.ps1
+
+# Linux/Mac - 使用便捷腳本
+./scripts/deploy-dev.sh
+
+# 或者直接使用主腳本
 # Windows PowerShell
-.\scripts\deploy.ps1 -Environment dev
+.\scripts\deploy.ps1 -Environment dev -LMStudioHost "192.168.50.4"
 
 # Linux/Mac
-./scripts/deploy.sh --env dev
+./scripts/deploy.sh --env dev --lm-studio-host "192.168.50.4"
 ```
 
-### 3. 生產環境部署
+### 3. 生產環境部署 (LM Studio: 192.168.50.171)
 
 ```bash
+# Windows PowerShell - 使用便捷腳本
+.\scripts\deploy-prod.ps1 -Build
+
+# Linux/Mac - 使用便捷腳本
+./scripts/deploy-prod.sh --build
+
+# 或者直接使用主腳本
 # Windows PowerShell
-.\scripts\deploy.ps1 -Environment prod -Build
+.\scripts\deploy.ps1 -Environment prod -LMStudioHost "192.168.50.171" -Build
 
 # Linux/Mac
-./scripts/deploy.sh --env prod --build
+./scripts/deploy.sh --env prod --lm-studio-host "192.168.50.171" --build
 ```
+
+## 📁 文件結構
+
+### 部署腳本說明
+
+本專案提供兩種類型的部署腳本：
+
+1. **便捷腳本** (推薦使用)
+   - `deploy-dev.ps1/sh`: 開發環境部署，自動使用 `192.168.50.4` 作為 LM Studio 主機
+   - `deploy-prod.ps1/sh`: 生產環境部署，自動使用 `192.168.50.171` 作為 LM Studio 主機
+
+2. **主腳本** (需要手動指定參數)
+   - `deploy.ps1/sh`: 通用部署腳本，**必須**指定 LM Studio 主機地址
 
 ## 📁 文件結構
 
@@ -60,8 +88,12 @@ mhws-tool-1/
 ├── docker/
 │   └── nginx.conf             # Nginx 反向代理配置
 └── scripts/
-    ├── deploy.ps1             # Windows 部署腳本
-    └── deploy.sh              # Linux/Mac 部署腳本
+    ├── deploy.ps1             # Windows 主部署腳本 (需要 LM Studio 地址)
+    ├── deploy.sh              # Linux/Mac 主部署腳本 (需要 LM Studio 地址)
+    ├── deploy-dev.ps1         # Windows 開發環境便捷腳本 (192.168.50.4)
+    ├── deploy-dev.sh          # Linux/Mac 開發環境便捷腳本 (192.168.50.4)
+    ├── deploy-prod.ps1        # Windows 生產環境便捷腳本 (192.168.50.171)
+    └── deploy-prod.sh         # Linux/Mac 生產環境便捷腳本 (192.168.50.171)
 ```
 
 ## ⚙️ 配置選項
@@ -73,7 +105,14 @@ mhws-tool-1/
 | `NODE_ENV` | `production` | Node.js 環境 |
 | `PORT` | `3000` | 應用端口 |
 | `HOST` | `0.0.0.0` | 綁定主機 |
-| `LM_STUDIO_ENDPOINT` | `http://host.docker.internal:1234/v1/chat/completions` | LM Studio API 端點 |
+| `LM_STUDIO_ENDPOINT` | 動態設定 | LM Studio API 端點 (基於部署腳本參數) |
+
+### LM Studio 主機配置
+
+| 環境 | LM Studio 主機 | 完整端點 |
+|------|----------------|----------|
+| 開發環境 | `192.168.50.4` | `http://192.168.50.4:1234/v1/chat/completions` |
+| 生產環境 | `192.168.50.171` | `http://192.168.50.171:1234/v1/chat/completions` |
 
 ### Docker Compose 配置
 
@@ -90,42 +129,64 @@ mhws-tool-1/
 
 ## 🔧 部署腳本選項
 
-### Windows PowerShell (`deploy.ps1`)
+### 便捷部署腳本 (推薦)
+
+#### 開發環境 (192.168.50.4)
 
 ```powershell
-# 基本部署
-.\scripts\deploy.ps1
-
-# 指定環境
-.\scripts\deploy.ps1 -Environment prod
-
-# 強制重建
-.\scripts\deploy.ps1 -Build
-
-# 清理後部署
-.\scripts\deploy.ps1 -Clean -Build
-
-# 自定義 LM Studio 主機
-.\scripts\deploy.ps1 -LMStudioHost "192.168.1.100"
+# Windows PowerShell
+.\scripts\deploy-dev.ps1                    # 基本部署
+.\scripts\deploy-dev.ps1 -Build             # 強制重建
+.\scripts\deploy-dev.ps1 -Clean -Build      # 清理後重建
 ```
 
-### Linux/Mac Bash (`deploy.sh`)
+```bash
+# Linux/Mac
+./scripts/deploy-dev.sh                     # 基本部署
+./scripts/deploy-dev.sh --build             # 強制重建
+./scripts/deploy-dev.sh --clean --build     # 清理後重建
+```
+
+#### 生產環境 (192.168.50.171)
+
+```powershell
+# Windows PowerShell
+.\scripts\deploy-prod.ps1                   # 基本部署
+.\scripts\deploy-prod.ps1 -Build            # 強制重建
+.\scripts\deploy-prod.ps1 -Clean -Build     # 清理後重建
+```
 
 ```bash
-# 基本部署
-./scripts/deploy.sh
+# Linux/Mac
+./scripts/deploy-prod.sh                    # 基本部署
+./scripts/deploy-prod.sh --build            # 強制重建
+./scripts/deploy-prod.sh --clean --build    # 清理後重建
+```
 
-# 指定環境
-./scripts/deploy.sh --env prod
+### 主部署腳本 (需要指定 LM Studio 地址)
 
-# 強制重建
-./scripts/deploy.sh --build
+#### Windows PowerShell (`deploy.ps1`)
 
-# 清理後部署
-./scripts/deploy.sh --clean --build
+```powershell
+# 必須指定 LM Studio 主機地址
+.\scripts\deploy.ps1 -LMStudioHost "192.168.50.4" -Environment dev
+.\scripts\deploy.ps1 -LMStudioHost "192.168.50.171" -Environment prod -Build
+.\scripts\deploy.ps1 -LMStudioHost "192.168.50.4" -Clean -Build
 
 # 自定義 LM Studio 主機
-./scripts/deploy.sh --lm-studio-host "192.168.1.100"
+.\scripts\deploy.ps1 -LMStudioHost "192.168.1.100" -Environment dev
+```
+
+#### Linux/Mac Bash (`deploy.sh`)
+
+```bash
+# 必須指定 LM Studio 主機地址
+./scripts/deploy.sh --lm-studio-host "192.168.50.4" --env dev
+./scripts/deploy.sh --lm-studio-host "192.168.50.171" --env prod --build
+./scripts/deploy.sh --lm-studio-host "192.168.50.4" --clean --build
+
+# 自定義 LM Studio 主機
+./scripts/deploy.sh --lm-studio-host "192.168.1.100" --env dev
 
 # 查看幫助
 ./scripts/deploy.sh --help
@@ -151,11 +212,17 @@ mhws-tool-1/
 
 #### 1. LM Studio 連接失敗
 ```bash
-# 檢查 LM Studio 是否運行
-curl http://localhost:1234/v1/models
+# 檢查開發環境 LM Studio 是否運行
+curl http://192.168.50.4:1234/v1/models
 
-# 檢查 Docker 網路連接
-docker exec mhw-talisman-analyzer-dev curl http://host.docker.internal:1234/v1/models
+# 檢查生產環境 LM Studio 是否運行
+curl http://192.168.50.171:1234/v1/models
+
+# 檢查 Docker 網路連接 (開發環境)
+docker exec mhw-talisman-analyzer-dev curl http://192.168.50.4:1234/v1/models
+
+# 檢查 Docker 網路連接 (生產環境)
+docker exec mhw-talisman-analyzer curl http://192.168.50.171:1234/v1/models
 ```
 
 #### 2. 端口衝突
@@ -262,17 +329,20 @@ docker-compose -f docker-compose.dev.yml up -d --build
    # 克隆專案代碼
    ```
 
-2. **配置網路**
+2. **配置 LM Studio 地址**
    ```bash
-   # 修改 LM Studio 端點配置
-   # 如果 LM Studio 在不同主機上
-   export LM_STUDIO_ENDPOINT="http://192.168.1.100:1234/v1/chat/completions"
+   # 如果需要使用不同的 LM Studio 主機地址
+   # 可以直接使用主部署腳本並指定地址
    ```
 
 3. **部署**
    ```bash
-   # 使用相同的部署腳本
-   ./scripts/deploy.sh --env prod --build
+   # 使用預設的開發/生產環境
+   ./scripts/deploy-dev.sh --build      # 開發環境 (192.168.50.4)
+   ./scripts/deploy-prod.sh --build     # 生產環境 (192.168.50.171)
+   
+   # 或使用自定義 LM Studio 地址
+   ./scripts/deploy.sh --env prod --lm-studio-host "192.168.1.100" --build
    ```
 
 ### Docker Swarm 部署 (可選)
@@ -310,9 +380,12 @@ docker stack deploy -c docker-compose.yml mhw-analyzer
 如果遇到問題，請檢查：
 
 1. **Docker 日誌**: `docker-compose logs -f`
-2. **LM Studio 狀態**: 確認 LM Studio 正在運行
-3. **網路連接**: 檢查防火牆和端口設定
+2. **LM Studio 狀態**: 
+   - 開發環境: 確認 `http://192.168.50.4:1234` 可訪問
+   - 生產環境: 確認 `http://192.168.50.171:1234` 可訪問
+3. **網路連接**: 檢查防火牆和端口設定，確保可以訪問 LM Studio 主機
 4. **資源使用**: 確認有足夠的 RAM 和磁盤空間
+5. **腳本權限**: Linux/Mac 系統確保腳本有執行權限 (`chmod +x scripts/*.sh`)
 
 ---
 
