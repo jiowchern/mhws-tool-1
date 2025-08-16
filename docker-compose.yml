@@ -1,5 +1,4 @@
 # Monster Hunter Wilds Talisman Analyzer - Docker Compose Configuration
-version: '3.8'
 
 services:
   # Main application service
@@ -16,8 +15,8 @@ services:
       - NODE_ENV=production
       - PORT=3000
       - HOST=0.0.0.0
-      # LM Studio connection (adjust IP as needed)
-      - LM_STUDIO_ENDPOINT=http://host.docker.internal:1234/v1/chat/completions
+      # LM Studio connection (set by deployment script)
+      - LM_STUDIO_ENDPOINT=${LM_STUDIO_ENDPOINT}
     volumes:
       # Mount config directory for persistent configuration
       - ./config:/app/config:rw
@@ -25,8 +24,6 @@ services:
       - ./logs:/app/logs:rw
     networks:
       - mhw-network
-    depends_on:
-      - nginx
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.mhw-analyzer.rule=Host(`localhost`)"

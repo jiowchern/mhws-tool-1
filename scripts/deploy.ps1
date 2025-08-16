@@ -32,7 +32,7 @@ if ($Clean) {
 }
 
 # Build if requested or if images don't exist
-if ($Build -or -not (docker images -q mhws-tool-1_mhw-talisman-analyzer)) {
+if ($Build -or -not (docker images -q "mhws-tool-1-mhw-talisman-analyzer" 2>$null)) {
     Write-Host "🔨 Building Docker image..." -ForegroundColor Yellow
     docker-compose -f $ComposeFile build --no-cache
     if ($LASTEXITCODE -ne 0) {
@@ -48,7 +48,7 @@ try {
     $response = Invoke-WebRequest -Uri "http://$LMStudioHost:1234/v1/models" -TimeoutSec 5 -ErrorAction Stop
     Write-Host "✅ LM Studio is accessible at http://$LMStudioHost:1234" -ForegroundColor Green
 } catch {
-    Write-Host "⚠️  Warning: LM Studio not accessible at http://$LMStudioHost:1234" -ForegroundColor Yellow
+    Write-Host "⚠️  Warning: LM Studio not accessible at http://$LMStudioHost`:1234" -ForegroundColor Yellow
     Write-Host "   Please ensure LM Studio is running before using the analyzer" -ForegroundColor Yellow
 }
 
@@ -56,6 +56,9 @@ try {
 Write-Host "📁 Creating necessary directories..." -ForegroundColor Yellow
 if (-not (Test-Path "config")) { New-Item -ItemType Directory -Path "config" }
 if (-not (Test-Path "logs")) { New-Item -ItemType Directory -Path "logs" }
+
+# Set LM Studio endpoint environment variable
+$env:LM_STUDIO_ENDPOINT = "http://$LMStudioHost:1234/v1/chat/completions"
 
 # Start services
 Write-Host "🚀 Starting services..." -ForegroundColor Yellow

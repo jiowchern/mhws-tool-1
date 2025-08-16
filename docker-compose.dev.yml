@@ -1,8 +1,6 @@
 # Development Docker Compose Configuration
 # Simplified setup for local development and testing
 
-version: '3.8'
-
 services:
   # Main application service (development mode)
   mhw-talisman-analyzer:
@@ -18,8 +16,8 @@ services:
       - NODE_ENV=development
       - PORT=3000
       - HOST=0.0.0.0
-      # LM Studio connection for local development
-      - LM_STUDIO_ENDPOINT=http://host.docker.internal:1234/v1/chat/completions
+      # LM Studio connection (set by deployment script)
+      - LM_STUDIO_ENDPOINT=${LM_STUDIO_ENDPOINT}
     volumes:
       # Mount source code for development (optional)
       # - .:/app:ro

@@ -1723,7 +1723,13 @@ class ImageAnalyzer {
             }
         }
         
-        if (csvData) {
+        if (!csvData) {
+            this.showNotification('沒有找到 CSV 資料', 'error');
+            return;
+        }
+
+        // Check if Clipboard API is available
+        if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(csvData).then(() => {
                 const copyBtn = document.getElementById('copyBtn');
                 const originalText = copyBtn.innerHTML;
@@ -1732,15 +1738,96 @@ class ImageAnalyzer {
                     copyBtn.innerHTML = originalText;
                 }, 2000);
                 
-                // Show temporary notification
                 this.showNotification('CSV 資料已複製到剪貼簿', 'success');
             }).catch(err => {
                 console.error('Failed to copy:', err);
-                this.showNotification('複製失敗，請手動選擇文字複製', 'error');
+                this.fallbackCopyToClipboard(csvData);
             });
         } else {
-            this.showNotification('沒有找到 CSV 資料', 'error');
+            // Fallback for browsers that don't support Clipboard API
+            this.fallbackCopyToClipboard(csvData);
         }
+    }
+
+    fallbackCopyToClipboard(text) {
+        try {
+            // Create a temporary textarea element
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-999999px';
+            textarea.style.top = '-999999px';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            
+            // Try to copy using execCommand
+            const successful = document.execCommand('copy');
+            document.body.removeChild(textarea);
+            
+            if (successful) {
+                const copyBtn = document.getElementById('copyBtn');
+                const originalText = copyBtn.innerHTML;
+                copyBtn.innerHTML = '<span class="btn-icon">✅</span>已複製';
+                setTimeout(() => {
+                    copyBtn.innerHTML = originalText;
+                }, 2000);
+                
+                this.showNotification('CSV 資料已複製到剪貼簿', 'success');
+            } else {
+                throw new Error('execCommand failed');
+            }
+        } catch (err) {
+            console.error('Fallback copy failed:', err);
+            this.showCopyModal(text);
+        }
+    }
+
+    showCopyModal(text) {
+        // Create a modal to show the text for manual copying
+        const modal = document.createElement('div');
+        modal.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        `;
+        
+        const content = document.createElement('div');
+        content.style.cssText = `
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            max-width: 80%;
+            max-height: 80%;
+            overflow: auto;
+        `;
+        
+        content.innerHTML = `
+            <h3>請手動複製以下內容：</h3>
+            <textarea readonly style="width: 100%; height: 200px; font-family: monospace;">${text}</textarea>
+            <br><br>
+            <button onclick="this.closest('div[style*=\"position: fixed\"]').remove()" 
+                    style="padding: 8px 16px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                關閉
+            </button>
+        `;
+        
+        modal.appendChild(content);
+        document.body.appendChild(modal);
+        
+        // Auto-select the text
+        const textarea = content.querySelector('textarea');
+        textarea.focus();
+        textarea.select();
+        
+        this.showNotification('請手動選擇並複製文字', 'info');
     }
 
     downloadCSV() {

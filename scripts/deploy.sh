@@ -82,7 +82,7 @@ if [ "$CLEAN" = true ]; then
 fi
 
 # Build if requested or if images don't exist
-if [ "$BUILD" = true ] || [ -z "$(docker images -q mhws-tool-1_mhw-talisman-analyzer 2>/dev/null)" ]; then
+if [ "$BUILD" = true ] || [ -z "$(docker images -q mhws-tool-1-mhw-talisman-analyzer 2>/dev/null)" ]; then
     echo -e "${YELLOW}🔨 Building Docker image...${NC}"
     docker-compose -f $COMPOSE_FILE build --no-cache
     echo -e "${GREEN}✅ Build completed${NC}"
@@ -100,6 +100,9 @@ fi
 # Create necessary directories
 echo -e "${YELLOW}📁 Creating necessary directories...${NC}"
 mkdir -p config logs
+
+# Set LM Studio endpoint environment variable
+export LM_STUDIO_ENDPOINT="http://$LM_STUDIO_HOST:1234/v1/chat/completions"
 
 # Start services
 echo -e "${YELLOW}🚀 Starting services...${NC}"
